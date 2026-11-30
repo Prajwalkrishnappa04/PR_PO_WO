@@ -79,7 +79,9 @@ def get_user_ma_prefix_and_branch(user=None):
 
 def get_transit_permission_conditions(user):
     """
-    Hook to restrict Transit record visibility based on user's branch or prefix.
+    Hook to restrict Transit record visibility to the receiving branch only.
+    The sender branch does not see the transit; a same-branch transit is visible
+    to that branch because sender and receiver are the same.
     """
     if not user:
         user = frappe.session.user
@@ -87,29 +89,16 @@ def get_transit_permission_conditions(user):
     if user == "Administrator" or "System Manager" in frappe.get_roles(user):
         return ""
 
-    user_employee = frappe.db.get_value(
+    branch = frappe.db.get_value(
         "Employee",
         {"user_id": user, "status": "Active"},
-        ["custom_ma_code_prefix", "branch"],
-        as_dict=True
+        "branch",
     )
 
-    if not user_employee:
+    if not branch:
         return "1=0"
 
-    allowed_values = set()
-    if user_employee.get("branch"):
-        allowed_values.add(user_employee.branch)
-    if user_employee.get("custom_ma_code_prefix"):
-        allowed_values.add(user_employee.custom_ma_code_prefix)
-
-    if not allowed_values:
-        return "1=0"
-
-    # Properly escape and construct conditions to prevent SQL injection
-    escaped_values = ", ".join(frappe.db.escape(v) for v in allowed_values)
-
-    return f"(`tabInward Outward Transit`.`receiver_branch` IN ({escaped_values}) OR `tabInward Outward Transit`.`sender_branch` IN ({escaped_values}))"
+    return f"`tabInward Outward Transit`.`receiver_branch` = {frappe.db.escape(branch)}"
 
 def validate_inter_office_target(doc, method=None):
 	"""An inter-office Outward Document needs a branch and Doc No before transit is created."""
