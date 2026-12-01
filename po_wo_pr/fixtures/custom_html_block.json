@@ -24,6 +24,17 @@
  {
   "docstatus": 0,
   "doctype": "Custom HTML Block",
+  "html": "<div>\r\n  <button class=\"btn btn-primary btn-sm backup-btn\">\r\n    Download IRS Backup\r\n  </button>\r\n</div>",
+  "modified": "2026-12-01 12:06:11.184674",
+  "name": "IRS Download",
+  "private": 0,
+  "roles": [],
+  "script": "const btn = root_element.querySelector(\".backup-btn\");\r\n\r\nbtn.addEventListener(\"click\", () => {\r\n    frappe.call({\r\n        method: \"po_wo_pr.api.irs_zip_download.download_irs\",\r\n        freeze: true,\r\n        freeze_message: __(\"Starting export...\"),\r\n        callback: (r) => {\r\n            if (r.message) {\r\n                frappe.show_alert({ message: r.message, indicator: \"green\" }, 7);\r\n            }\r\n        },\r\n    });\r\n});",
+  "style": null
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Custom HTML Block",
   "html": "<div style=\"display:inline-block; background: #E3F2FD; color: #1565C0; border:1px solid #4CAF50; padding:3px 10px; border-radius:4px; font-size:12px; font-weight:bold;\">\r\nIRS Masters\r\n</div>",
   "modified": "2026-11-25 14:09:58.642931",
   "name": "IRS Masters",
