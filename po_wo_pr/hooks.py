@@ -298,6 +298,7 @@ override_whitelisted_methods = {
 	"erpnext.buying.doctype.purchase_order.purchase_order.make_purchase_invoice": "po_wo_pr.overrides.purchase_order.make_purchase_invoice",
 	"erpnext.stock.doctype.purchase_receipt.purchase_receipt.make_purchase_invoice": "po_wo_pr.overrides.purchase_order.make_purchase_invoice_from_receipt",
 	"hrms.hr.doctype.leave_application.leave_application.get_leave_details": "po_wo_pr.overrides.leave_application.get_leave_details",
+	"erpnext.accounts.doctype.payment_request.payment_request.make_payment_entry": "po_wo_pr.overrides.payment_request.make_payment_entry",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -431,7 +432,9 @@ fixtures = [
             "Purchase Order Item-custom_no_of_service",
             "Material Request-custom_branch",
             "Supplier Quotation-custom_tab_compare",
-            "Supplier Quotation-custom_compare"
+            "Supplier Quotation-custom_compare",
+            "Payment Request-custom_payment_category",
+            "Payment Entry-custom_payment_category"
 
             ]
             ]
