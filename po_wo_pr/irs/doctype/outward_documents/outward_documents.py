@@ -144,6 +144,35 @@ class OutwardDocuments(Document):
         branch = frappe.db.get_value("Employee", {"user_id": current_user}, "branch")
         self.maa_branch = branch
 
+    def before_validate(self):
+        self.set_place_from_student()
+
+    def set_place_from_student(self):
+        """Default Town/Village (and its derived address fields) from Student when empty.
+
+        In `insert()`, `_validate_links()` (which resolves `fetch_from`) runs before
+        `before_validate()`, so taluka/district/pincode/state must also be populated
+        here whenever `place` is defaulted in Python.
+        """
+        if self.place or not self.maa_code:
+            return
+
+        place = frappe.db.get_value("Student", self.maa_code, "townvillage")
+        if not place:
+            return
+
+        self.place = place
+        details = frappe.db.get_value(
+            "Town Village",
+            place,
+            ["taluka", "district", "pincode", "state"],
+            as_dict=True,
+        )
+        if details:
+            for fieldname in ("taluka", "district", "pincode", "state"):
+                if not self.get(fieldname) and details.get(fieldname):
+                    self.set(fieldname, details[fieldname])
+
     def before_save(self):
         self.save_entry_By()
         self.add_branch()
