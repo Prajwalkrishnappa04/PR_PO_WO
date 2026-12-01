@@ -74,6 +74,21 @@ def set_supplier_quotation_no(source_name, target_doc):
 	return target_doc
 
 
+def set_supplier_quotation_date(source_name, target_doc):
+	"""Put the Supplier Quotation's Quotation Date on the PO's Supplier Quotation Date."""
+	if not target_doc.meta.has_field("custom_supplier_quotation_date"):
+		return target_doc
+
+	transaction_date = frappe.db.get_value(
+		"Supplier Quotation", source_name, "transaction_date"
+	)
+
+	if transaction_date:
+		target_doc.set("custom_supplier_quotation_date", transaction_date)
+
+	return target_doc
+
+
 @frappe.whitelist()
 def make_purchase_order_from_supplier_quotation(source_name, target_doc=None, args=None):
 	target_doc = erpnext_make_purchase_order_from_supplier_quotation(
@@ -82,6 +97,7 @@ def make_purchase_order_from_supplier_quotation(source_name, target_doc=None, ar
 	target_doc = copy_supplier_quotation_taxes(source_name, target_doc)
 	target_doc = copy_enquiry_refs("Supplier Quotation", source_name, target_doc)
 	target_doc = set_supplier_quotation_no(source_name, target_doc)
+	target_doc = set_supplier_quotation_date(source_name, target_doc)
 	return set_contact_persons("Supplier Quotation", source_name, target_doc)
 
 
