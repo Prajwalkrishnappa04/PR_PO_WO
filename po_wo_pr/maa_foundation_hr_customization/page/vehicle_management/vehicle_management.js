@@ -93,7 +93,11 @@ class VehicleGrid {
     vehicles.forEach((v, i) => {
       const rows = bookings.filter((b) => b.vehicle === v.name);
       const rowBg = i % 2 ? ROW_B : ROW_A;
-      html += `<tr><td class="vg-sticky" title="${e(v.model || v.name)}" style="background:${VEH_BG};color:${VEH_FG};padding:0 14px;height:${CELL_H}px;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #c7d2fe;box-shadow:inset 5px 0 0 ${VEH_ACCENT}">${e(v.model || v.name)}</td>`;
+      const line1 = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+      html += `<tr><td class="vg-sticky" title="${e(v.model || v.name)} - ${e(v.license_plate || "")}" style="background:${VEH_BG};color:${VEH_FG};padding:0 14px;height:${CELL_H}px;line-height:1.3;border-bottom:1px solid #c7d2fe;box-shadow:inset 5px 0 0 ${VEH_ACCENT}">
+        <div style="${line1}font-size:14px;font-weight:700">${e(v.model || v.name)}</div>
+        ${v.license_plate ? `<div style="${line1}font-size:12px;font-weight:500;opacity:.75">${e(v.license_plate)}</div>` : ""}
+      </td>`;
 
       let idx = 0;
       while (idx < slots.length) {
@@ -147,7 +151,16 @@ class VehicleGrid {
         frappe.call({
           method: API + "book",
           args: { vehicle, allocation_date: this.date_field.get_value(), ...v },
-          callback: () => { d.hide(); this.load(); },
+          callback: (r) => {
+            d.hide();
+            this.load();
+            const { phone, message } = r.message;
+            if (phone) {
+              window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank");
+            } else {
+              frappe.show_alert({ message: __("Booked, but the driver has no phone number"), indicator: "orange" });
+            }
+          },
         });
       },
     });

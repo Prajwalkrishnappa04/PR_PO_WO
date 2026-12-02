@@ -66,7 +66,20 @@ def book(vehicle, driver, allocation_date, start, end,
         "destination": destination
     })
     doc.insert()
-    return doc.name
+    veh = frappe.db.get_value("Vehicle", vehicle, ["model", "license_plate"], as_dict=True)
+    phone = frappe.db.get_value("Driver", driver, "cell_number") or ""
+    phone = "".join(c for c in phone if c.isdigit())
+    if len(phone) == 10:
+        phone = "91" + phone   # wa.me needs the country code
+
+    message = (
+        f"Vehicle: {veh.model} ({veh.license_plate})\n"
+        f"Team: {team}\n"
+        f"Date: {allocation_date}\n"
+        f"Time: {start} - {end}\n"
+        f"Destination: {destination or '-'}"
+    )
+    return {"name": doc.name, "phone": phone, "message": message}
 
 
 @frappe.whitelist()
