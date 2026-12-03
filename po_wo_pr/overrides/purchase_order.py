@@ -191,3 +191,11 @@ def create_mrn_on_po_approval(doc, method=None):
     if created_pr_names:
         pr_list = ", ".join([f"<b>{name}</b>" for name in created_pr_names])
         frappe.msgprint(f"Created {len(created_pr_names)} MRN_Material Received Note document(s): {pr_list}")
+
+
+def get_dashboard_data(data):
+    """Hide the Manufacturing group from Purchase Order Connections."""
+    data["transactions"] = [
+        group for group in data.get("transactions", []) if group.get("label") != "Manufacturing"
+    ]
+    return data
