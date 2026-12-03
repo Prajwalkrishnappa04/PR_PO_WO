@@ -18,6 +18,8 @@
   "remark",
   "mediumpostage",
   "doc_no",
+  "check_date",
+  "check_number",
   "column_break_gnpc",
   "concern_person_name",
   "date_of_receiving",
@@ -146,6 +148,16 @@
    "fieldname": "doc_no",
    "fieldtype": "Data",
    "label": "Doc No."
+  },
+  {
+   "fieldname": "check_date",
+   "fieldtype": "Date",
+   "label": "Cheque Date"
+  },
+  {
+   "fieldname": "check_number",
+   "fieldtype": "Data",
+   "label": "Cheque Number"
   }
  ],
  "grid_page_length": 50,

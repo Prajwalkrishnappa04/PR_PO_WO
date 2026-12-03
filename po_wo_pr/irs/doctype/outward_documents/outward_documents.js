@@ -112,6 +112,8 @@ function watch_row_wise_tab(frm) {
     frm.__row_wise_tab_node = layout;
 }
 
+const DEFAULT_INTER_OFFICE_BRANCH = "Maa Foundation HO - Vapi";
+
 const DROPDOWN_ARROW_FIELDS = ["place", "project", "to_branch", "subject", "url"];
 
 function add_dropdown_arrows(frm) {
@@ -217,6 +219,12 @@ frappe.ui.form.on("Outward Documents", {
                 });
             }
         );
+    },
+
+    inter_office(frm) {
+        if (frm.doc.inter_office && !frm.doc.to_branch) {
+            frm.set_value("to_branch", DEFAULT_INTER_OFFICE_BRANCH);
+        }
     },
 
     to_branch(frm) {
