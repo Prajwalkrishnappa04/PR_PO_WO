@@ -156,6 +156,7 @@ def get_or_create_transit_record(outward_doc, target_branch):
         "status": "In Transit",
         "project": outward_doc.project,
         "doc_no": outward_doc.doc_no,
+        "remarks":outward_doc.remark
     })
     transit_doc.insert(ignore_permissions=True)
     return transit_doc.name, True
