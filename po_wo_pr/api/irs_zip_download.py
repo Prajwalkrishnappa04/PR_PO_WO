@@ -4,7 +4,7 @@ import zipfile
 from datetime import timedelta
 
 import frappe
-from frappe.utils import now_datetime
+from frappe.utils import add_to_date, now_datetime
 from openpyxl import Workbook
 
 irs = [
@@ -21,6 +21,20 @@ irs = [
     "SELECT * FROM `tabTaluka` WHERE branch = %(branch)s",
     "SELECT * FROM `tabTown Village` WHERE branch = %(branch)s",
 ]
+
+FILE_PREFIX = "IRS-"
+FILE_TTL_MINUTES = 5
+
+
+def _status_key(user):
+    return f"irs_export_status:{user}"
+
+
+def _set_status(user, status, **extra):
+    # Kept in cache so the browser can poll for it even when socket.io is down
+    frappe.cache.set_value(
+        _status_key(user), {"status": status, **extra}, expires_in_sec=FILE_TTL_MINUTES * 60
+    )
 
 
 def _cell(v):
@@ -41,6 +55,7 @@ def download_irs(branch=None):
         if not maa_branch or not branch:
             frappe.throw("No Branch Is Assigned To Your Employee Record")
 
+    _set_status(frappe.session.user, "queued")
     frappe.enqueue(
         "po_wo_pr.api.irs_zip_download.build_irs_zip",
         queue="long",
@@ -50,6 +65,12 @@ def download_irs(branch=None):
         user=frappe.session.user,
     )
     return "Export started. You will be notified when the file is ready."
+
+
+@frappe.whitelist()
+def get_export_status():
+    """Polled by the workspace button until the export finishes."""
+    return frappe.cache.get_value(_status_key(frappe.session.user))
 
 
 def build_irs_zip(branch, maa_branch, user):
@@ -93,11 +114,11 @@ def build_irs_zip(branch, maa_branch, user):
 
                 del rows, wb, ws, xl  # free memory before the next table
 
-        stamp = now_datetime().strftime("%Y%m%d_%H%M")
+        stamp = now_datetime().strftime("%Y%m%d_%H%M%S")
         file_doc = frappe.get_doc(
             {
                 "doctype": "File",
-                "file_name": f"IRS-{stamp}.zip",
+                "file_name": f"{FILE_PREFIX}{stamp}.zip",
                 "content": buf.getvalue(),
                 "is_private": 1,
             }
@@ -116,15 +137,33 @@ def build_irs_zip(branch, maa_branch, user):
         ).insert(ignore_permissions=True)
 
         frappe.db.commit()
+        _set_status(user, "ready", file_url=file_doc.file_url, file_name=file_doc.file_name)
         frappe.publish_realtime(
-            "msgprint",
-            f'IRS export is ready: <a href="{file_doc.file_url}">Download</a>',
+            "irs_export_status",
+            {"status": "ready", "file_url": file_doc.file_url, "file_name": file_doc.file_name},
             user=user,
         )
 
     except Exception:
         frappe.db.rollback()
         frappe.log_error(title="IRS export failed")
-        frappe.publish_realtime(
-            "msgprint", "IRS export failed. Please contact the administrator.", user=user
-        )
+        _set_status(user, "failed")
+        frappe.publish_realtime("irs_export_status", {"status": "failed"}, user=user)
+
+
+def delete_expired_exports():
+    """Scheduler (every minute): remove IRS zips older than FILE_TTL_MINUTES."""
+    cutoff = add_to_date(now_datetime(), minutes=-FILE_TTL_MINUTES)
+    files = frappe.get_all(
+        "File",
+        filters={"file_name": ["like", f"{FILE_PREFIX}%.zip"], "creation": ["<", cutoff]},
+        pluck="name",
+    )
+    for name in files:
+        try:
+            frappe.db.delete("Notification Log", {"document_type": "File", "document_name": name})
+            frappe.delete_doc("File", name, ignore_permissions=True, force=True)
+            frappe.db.commit()
+        except Exception:
+            frappe.db.rollback()
+            frappe.log_error(title=f"IRS export cleanup failed for {name}")

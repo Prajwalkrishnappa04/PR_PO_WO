@@ -260,6 +260,14 @@ doc_events = {
 # }
 
 
+scheduler_events = {
+	"cron": {
+		"* * * * *": [
+			"po_wo_pr.api.irs_zip_download.delete_expired_exports",
+		],
+	}
+}
+
 # scheduler_events = {
 # 	"all": [
 # 		"po_wo_pr.tasks.all"
