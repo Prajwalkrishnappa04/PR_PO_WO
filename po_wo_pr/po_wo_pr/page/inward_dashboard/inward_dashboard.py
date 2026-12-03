@@ -3,8 +3,8 @@ from frappe.utils import getdate
 
 
 @frappe.whitelist()
-def get_number_cards(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_number_cards(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     return frappe.db.sql(f"""
         SELECT
@@ -19,8 +19,8 @@ def get_number_cards(project=None, subject=None, month=None, academic_year=None)
 
 
 @frappe.whitelist()
-def get_status_summary(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_status_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     return frappe.db.sql(f"""
         SELECT application_status AS label,
@@ -33,8 +33,8 @@ def get_status_summary(project=None, subject=None, month=None, academic_year=Non
 
 
 @frappe.whitelist()
-def get_application_status_summary(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_application_status_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     status_condition = "application_status IN ('Accept', 'Reject', 'Repeat Reject')"
 
@@ -54,8 +54,8 @@ def get_application_status_summary(project=None, subject=None, month=None, acade
 
 
 @frappe.whitelist()
-def get_medium_summary(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_medium_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     if where:
         where += " AND medium IS NOT NULL"
@@ -73,17 +73,16 @@ def get_medium_summary(project=None, subject=None, month=None, academic_year=Non
 
 
 @frappe.whitelist()
-def get_location_summary(level="district", project=None, subject=None, month=None, academic_year=None):
+def get_location_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    # Group by district; when a district is selected globally, drill down to taluka
+    level = "taluka" if district else "district"
 
-    if level not in ("district", "taluka", "state"):
-        frappe.throw("Invalid level")
-
-    where, values = get_conditions(project, subject, month, academic_year)
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     if where:
-        where += f" AND `{level}` IS NOT NULL"
+        where += f" AND `{level}` IS NOT NULL AND `{level}` != ''"
     else:
-        where = f"WHERE `{level}` IS NOT NULL"
+        where = f"WHERE `{level}` IS NOT NULL AND `{level}` != ''"
 
     return frappe.db.sql(f"""
         SELECT `{level}` AS label,
@@ -97,11 +96,21 @@ def get_location_summary(level="district", project=None, subject=None, month=Non
 
 
 @frappe.whitelist()
-def get_monthly_trend(months=6, project=None, subject=None, month=None, academic_year=None):
+def get_districts():
+    return frappe.db.sql_list("""
+        SELECT DISTINCT district
+        FROM `tabInward Document`
+        WHERE district IS NOT NULL AND district != ''
+        ORDER BY district
+    """)
+
+
+@frappe.whitelist()
+def get_monthly_trend(months=6, project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
 
     months = int(months)
 
-    where, values = get_conditions(project, subject, month, academic_year)
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     values["months"] = months
 
@@ -128,7 +137,7 @@ MONTH_NAME_TO_NUMBER = {
 }
 
 
-def get_conditions(project=None, subject=None, month=None, academic_year=None):
+def get_conditions(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
     conditions = []
     values = {}
 
@@ -139,6 +148,14 @@ def get_conditions(project=None, subject=None, month=None, academic_year=None):
     if subject:
         conditions.append("subject = %(subject)s")
         values["subject"] = subject
+
+    if district:
+        conditions.append("district = %(district)s")
+        values["district"] = district
+
+    if branch:
+        conditions.append("maa_branch = %(branch)s")
+        values["branch"] = branch
 
     if month:
         month_number = MONTH_NAME_TO_NUMBER.get(month)
@@ -162,8 +179,8 @@ def get_conditions(project=None, subject=None, month=None, academic_year=None):
     return where, values
 
 @frappe.whitelist()
-def get_rejection_reason_summary(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_rejection_reason_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     reject_condition = "application_status IN ('Reject', 'Repeat Reject')"
 
@@ -182,8 +199,8 @@ def get_rejection_reason_summary(project=None, subject=None, month=None, academi
     """, values, as_dict=True)
 
 @frappe.whitelist()
-def get_missing_documents_summary(project=None, subject=None, month=None, academic_year=None):
-    where, values = get_conditions(project, subject, month, academic_year)
+def get_missing_documents_summary(project=None, subject=None, month=None, academic_year=None, district=None, branch=None):
+    where, values = get_conditions(project, subject, month, academic_year, district, branch)
 
     if where:
         where += " AND ifnull(det.received, 0) = 0"
@@ -205,13 +222,17 @@ def get_subject_summary(
     project=None,
     subject=None,
     month=None,
-    academic_year=None
+    academic_year=None,
+    district=None,
+    branch=None
 ):
     where, values = get_conditions(
         project,
         subject,
         month,
-        academic_year
+        academic_year,
+        district,
+        branch
     )
 
     if not project:

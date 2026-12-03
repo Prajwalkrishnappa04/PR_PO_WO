@@ -55,6 +55,26 @@ class InwardDashboard {
 			change: () => this.refresh()
 		});
 
+		// District Filter (global)
+		this.district = this.page.add_field({
+			label: __("District"),
+			fieldname: "district",
+			fieldtype: "Autocomplete",
+			options: [],
+			change: () => this.refresh()
+		});
+
+		// Branch Filter (Maa Branch)
+		this.branch = this.page.add_field({
+			label: __("Branch"),
+			fieldname: "branch",
+			fieldtype: "Link",
+			options: "Branch",
+			change: () => this.refresh()
+		});
+
+		this.load_districts();
+
 		this.body = $(`
 			<div class="inward-dashboard">
 				<div class="cards-row" style="display:flex;gap:16px;margin-bottom:20px;"></div>
@@ -70,13 +90,7 @@ class InwardDashboard {
 					<div class="chart-box" id="rejection-chart" style="width:45%;"></div>
 					<div class="chart-box" id="missing-docs-chart" style="width:45%;"></div>
 
-					<div class="chart-box" id="location-chart" style="width:45%;">
-						<select id="location-level" style="margin-bottom:10px;">
-							<option value="district">District</option>
-							<option value="taluka">Taluka</option>
-							<option value="state">State</option>
-						</select>
-					</div>
+					<div class="chart-box" id="location-chart" style="width:45%;"></div>
 
 					<div class="chart-box" id="trend-chart" style="width:94%;"></div>
 
@@ -85,11 +99,15 @@ class InwardDashboard {
 			</div>
 		`).appendTo(this.page.body);
 
-		this.body.find("#location-level").on("change", (e) => {
-			this.load_location_chart(e.target.value);
-		});
-
 		this.refresh();
+	}
+
+	load_districts() {
+		frappe.call({
+			method: "po_wo_pr.po_wo_pr.page.inward_dashboard.inward_dashboard.get_districts"
+		}).then(r => {
+			this.district.set_data(r.message || []);
+		});
 	}
 
 	load_subjects() {
@@ -142,7 +160,7 @@ class InwardDashboard {
 		this.load_workflow_chart();
 		this.load_subject_pie_chart();
 		this.load_medium_chart();
-		this.load_location_chart(this.body.find("#location-level").val() || "district");
+		this.load_location_chart();
 		this.load_trend_chart();
 		this.load_rejection_chart();
 		this.load_missing_docs_chart();
@@ -153,6 +171,8 @@ class InwardDashboard {
 		args.subject = this.subject.get_value();
 		args.month = this.month.get_value();
 		args.academic_year = this.academic_year.get_value();
+		args.district = this.district.get_value();
+		args.branch = this.branch.get_value();
 
 		return frappe.call({
 			method: "po_wo_pr.po_wo_pr.page.inward_dashboard.inward_dashboard." + method,
@@ -199,13 +219,13 @@ class InwardDashboard {
 		});
 	}
 
-	load_location_chart(level) {
-		this.call("get_location_summary", {
-			level: level
-		}).then(data => {
+	load_location_chart() {
+		// By District; drills down to Taluka when a district is selected
+		const district = this.district.get_value();
+		this.call("get_location_summary").then(data => {
 			this.render_bar(
 				"location-chart",
-				`By ${frappe.utils.to_title_case(level)}`,
+				district ? `By Taluka (${district})` : "By District",
 				data
 			);
 		});
