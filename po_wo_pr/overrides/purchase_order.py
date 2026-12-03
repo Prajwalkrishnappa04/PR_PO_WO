@@ -13,6 +13,7 @@ from erpnext.stock.doctype.purchase_receipt.purchase_receipt import (
 )
 
 from frappe.model.mapper import get_mapped_doc
+from frappe.utils import flt
 
 
 
@@ -114,7 +115,61 @@ def make_purchase_invoice_from_supplier_quotation(source_name, target_doc=None):
 def make_purchase_receipt(source_name, target_doc=None, args=None):
 	target_doc = erpnext_make_purchase_receipt(source_name, target_doc=target_doc, args=args)
 	target_doc = copy_enquiry_refs("Purchase Order", source_name, target_doc)
+	set_total_quantity_from_po(target_doc)
 	return set_contact_persons("Purchase Order", source_name, target_doc)
+
+
+def set_total_quantity_from_po(target_doc):
+	"""Fill each MRN item's Total Quantity with the PO item's still-pending qty.
+
+	Pending = ordered qty minus qty already received on submitted MRNs. The
+	current (unsaved) MRN's own qty is excluded because the standard mapper
+	already sets the row's qty to the pending amount. Remaining Quantity is
+	seeded as Total - this MRN's qty so the form opens correct; the client
+	script keeps it in sync afterwards.
+	"""
+	if not target_doc or not target_doc.meta.has_field("items"):
+		return target_doc
+
+	po_item_names = [row.purchase_order_item for row in target_doc.items if row.purchase_order_item]
+	if not po_item_names:
+		return target_doc
+
+	ordered = {
+		d.name: flt(d.qty)
+		for d in frappe.get_all(
+			"Purchase Order Item",
+			filters={"name": ["in", po_item_names]},
+			fields=["name", "qty"],
+		)
+	}
+	received = get_received_qty_by_po_item(po_item_names)
+
+	for row in target_doc.items:
+		if not row.purchase_order_item:
+			continue
+		pending = ordered.get(row.purchase_order_item, 0) - received.get(row.purchase_order_item, 0)
+		if pending < 0:
+			pending = 0
+		row.custom_total_quantity = pending
+		remaining = pending - flt(row.qty)
+		row.custom_remaining_quantity = remaining if remaining > 0 else 0
+
+	return target_doc
+
+
+def get_received_qty_by_po_item(po_item_names):
+	"""Sum qty received against each PO item on submitted MRNs."""
+	rows = frappe.get_all(
+		"Purchase Receipt Item",
+		filters={
+			"purchase_order_item": ["in", po_item_names],
+			"docstatus": 1,
+		},
+		fields=["purchase_order_item", "sum(qty) as received_qty"],
+		group_by="purchase_order_item",
+	)
+	return {d.purchase_order_item: flt(d.received_qty) for d in rows}
 
 
 @frappe.whitelist()
