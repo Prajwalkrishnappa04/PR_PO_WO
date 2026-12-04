@@ -1,201 +1,306 @@
 frappe.pages["outward-dashboard"].on_page_load = function (wrapper) {
-	$(wrapper).html(`
-
-    
-  <div class="shell">
-
-  <div>
-    <!-- TOPBAR -->
-    <div class="topbar">
-      <div>
-        <div class="crumb">IRS · Outward Documents</div>
-        <h1 class="display">Dispatch Control</h1>
-      </div>
-      <div class="spacer"></div>
-      <div class="datebadge">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Apr 2026
-      </div>
-    </div>
-
-    <div class="main">
-
-      <!-- KPI ROW -->
-      <div class="kpi-row">
-        <div class="kpi total">
-          <div class="top">
-            <span class="kicker">Total Dispatched</span>
-            <span class="stamp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></span>
-          </div>
-          <div class="value display">1,284</div>
-          <div class="delta up">↑ 8.4% vs last month</div>
-        </div>
-        <div class="kpi transit">
-          <div class="top">
-            <span class="kicker">In Transit</span>
-            <span class="stamp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></span>
-          </div>
-          <div class="value display">396</div>
-          <div class="delta flat">≈ steady this week</div>
-        </div>
-        <div class="kpi delivered">
-          <div class="top">
-            <span class="kicker">Delivered</span>
-            <span class="stamp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
-          </div>
-          <div class="value display">807</div>
-          <div class="delta up">↑ 3.1% delivery rate</div>
-        </div>
-        <div class="kpi draft">
-          <div class="top">
-            <span class="kicker">Pending Draft</span>
-            <span class="stamp-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></span>
-          </div>
-          <div class="value display">81</div>
-          <div class="delta down">↓ needs posting</div>
-        </div>
-      </div>
-
-      <!-- PANELS -->
-      <div class="panels">
-        <!-- TREND CHART -->
-       <div id="monthly-chart" style="height:300px;"></div>
-
-        <!-- STATUS DONUT -->
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Status Breakdown</h2>
-              <div class="sub">Current month</div>
-            </div>
-          </div>
-          <div class="donut-wrap">
-            <div class="donut">
-              <div class="donut-center">
-                <b class="display">1,284</b>
-                <span>total docs</span>
-              </div>
-            </div>
-            <div class="donut-legend">
-              <div class="row"><span class="dot" style="background:var(--delivered)"></span>Delivered <b>62.8%</b></div>
-              <div class="row"><span class="dot" style="background:var(--transit)"></span>In Transit <b>30.8%</b></div>
-              <div class="row"><span class="dot" style="background:var(--stamp)"></span>Draft <b>6.4%</b></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="panels" style="margin-top:16px;">
-        <!-- DISTRICT MANIFEST -->
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Districts by Volume</h2>
-              <div class="sub">Gujarat · outward documents this month</div>
-            </div>
-          </div>
-          <table>
-            <thead>
-              <tr><th>District</th><th>Docs</th><th style="width:40%;">Share</th><th>Avg. days</th></tr>
-            </thead>
-            <tbody id="district-table-body">
-
-            </tbody>
-          </table>
-        </div>
-
-        <!-- COURIER STRIP as side panel -->
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2>Courier Partners</h2>
-              <div class="sub">Performance this month</div>
-            </div>
-          </div>
-          <div id="courier-partners" class="courier-strip"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    `);
-
-	frappe.call({
-		method: "po_wo_pr.po_wo_pr.page.outward_dashboard.outward_dashboard.outward_dashboard",
-		callback: function (r) {
-			const data = r.message;
-
-			console.log(data);
-
-			load_dashboard(data);
-		},
+	const page = frappe.ui.make_app_page({
+		parent: wrapper,
+		title: "Outward Document Dashboard",
+		single_column: true,
 	});
 
-	function load_dashboard(data) {
-		console.log(data.monthly_records);
-		console.log(data.district_by_volume);
-		console.log(data.courier_partner);
-
-		let rows = "";
-
-		data.district_by_volume.forEach((row) => {
-			rows += `
-            <tr>
-                <td>
-                    <span class="district-name">${row.district || ""}</span>
-                    <span class="district-taluka">
-                        ${row.taluka || ""}, ${row.townvillage || ""}
-                    </span>
-                </td>
-
-                <td class="mono">${row.total}</td>
-
-                <td class="bar-cell">
-                    <div class="bar-track">
-                        <div class="bar-fill" style="width:100%"></div>
-                    </div>
-                </td>
-
-                <td class="mono">-</td>
-            </tr>
-        `;
-		});
-
-		$("#district-table-body").html(rows);
-
-		let courier_html = "";
-
-		data.courier_partner.forEach((row) => {
-			courier_html += `
-        <div class="courier-card" style="border:none;padding:0 0 14px;border-bottom:1px solid var(--line-soft);">
-            <div class="name">${row.meduium}</div>
-            <div class="stat-row">
-                Docs handled <b>${row["Total Documents"]}</b>
-            </div>
-        </div>
-    `;
-		});
-
-		$("#courier-partners").html(courier_html);
-
-
-    const labels = data.monthly_records.map(r => r.month_name);
-    const values = data.monthly_records.map(r => r.total);
-
-      new frappe.Chart("#monthly-chart", {
-      title: "Dispatch Volume",
-      data: {
-          labels: labels,
-          datasets: [
-              {
-                  values: values
-              }
-          ]
-      },
-      type: "line",
-      height: 280,
-      colors: ["#1f3a63"]
-  });
-    }
+	new OutwardDashboard(page);
 };
+
+const OUTWARD_METHOD = "po_wo_pr.po_wo_pr.page.outward_dashboard.outward_dashboard.";
+
+class OutwardDashboard {
+	constructor(page) {
+		this.page = page;
+		this.make_filters();
+		this.load_districts();
+
+		this.body = $(`
+			<div class="outward-dashboard">
+				<div class="cards-row"></div>
+
+				<div class="charts-row">
+					<div class="chart-box" id="od-status-chart"></div>
+					<div class="chart-box" id="od-transit-chart"></div>
+					<div class="chart-box" id="od-medium-chart"></div>
+					<div class="chart-box" id="od-courier-chart"></div>
+					<div class="chart-box" id="od-subject-chart"></div>
+					<div class="chart-box" id="od-to-branch-chart"></div>
+					<div class="chart-box" id="od-from-branch-chart"></div>
+					<div class="chart-box" id="od-location-chart"></div>
+					<div class="chart-box full" id="od-trend-chart"></div>
+				</div>
+			</div>
+		`).appendTo(this.page.body);
+
+		this.refresh();
+	}
+
+	make_filters() {
+		const refresh = () => this.refresh();
+
+		this.project = this.page.add_field({
+			label: __("Project"),
+			fieldname: "project",
+			fieldtype: "Link",
+			options: "IRS Project",
+			change: () => {
+				this.load_subjects();
+				this.refresh();
+			},
+		});
+
+		this.subject = this.page.add_field({
+			label: __("Subject"),
+			fieldname: "subject",
+			fieldtype: "Select",
+			options: [""],
+			change: refresh,
+		});
+
+		this.month = this.page.add_field({
+			label: __("Month"),
+			fieldname: "month",
+			fieldtype: "Select",
+			options: [
+				"", "January", "February", "March", "April", "May", "June",
+				"July", "August", "September", "October", "November", "December",
+			],
+			change: refresh,
+		});
+
+		this.academic_year = this.page.add_field({
+			label: __("Academic Year"),
+			fieldname: "academic_year",
+			fieldtype: "Link",
+			options: "Academic Year",
+			change: refresh,
+		});
+
+		this.district = this.page.add_field({
+			label: __("District"),
+			fieldname: "district",
+			fieldtype: "Autocomplete",
+			options: [],
+			change: refresh,
+		});
+
+		this.branch = this.page.add_field({
+			label: __("Branch"),
+			fieldname: "branch",
+			fieldtype: "Link",
+			options: "Branch",
+			change: refresh,
+		});
+
+		this.medium = this.page.add_field({
+			label: __("Medium"),
+			fieldname: "medium",
+			fieldtype: "Link",
+			options: "Type of Postage Master",
+			change: refresh,
+		});
+
+		this.dispatch_type = this.page.add_field({
+			label: __("Type"),
+			fieldname: "dispatch_type",
+			fieldtype: "Select",
+			options: ["", "Inter Office", "External"],
+			change: refresh,
+		});
+	}
+
+	load_districts() {
+		frappe.call({ method: OUTWARD_METHOD + "get_districts" }).then((r) => {
+			this.district.set_data(r.message || []);
+		});
+	}
+
+	load_subjects() {
+		const project = this.project.get_value();
+
+		this.subject.df.options = [""];
+		this.subject.set_value("");
+		this.subject.refresh();
+
+		if (!project) return;
+
+		frappe.db.get_doc("IRS Project", project).then((doc) => {
+			const options = [""];
+			(doc.subjects || []).forEach((row) => row.subject && options.push(row.subject));
+			this.subject.df.options = options;
+			this.subject.refresh();
+		});
+	}
+
+	get_args() {
+		return {
+			project: this.project.get_value(),
+			subject: this.subject.get_value(),
+			month: this.month.get_value(),
+			academic_year: this.academic_year.get_value(),
+			district: this.district.get_value(),
+			branch: this.branch.get_value(),
+			medium: this.medium.get_value(),
+			dispatch_type: this.dispatch_type.get_value(),
+			months: 6,
+		};
+	}
+
+	refresh() {
+		// Filters fire change events in quick succession; collapse them into one request
+		clearTimeout(this._refresh_timer);
+		this._refresh_timer = setTimeout(() => this.load(), 150);
+	}
+
+	load() {
+		const args = this.get_args();
+		const request_id = (this._request_id = (this._request_id || 0) + 1);
+
+		frappe.call({ method: OUTWARD_METHOD + "get_dashboard_data", args }).then((r) => {
+			// Ignore responses that were overtaken by a newer filter change
+			if (request_id !== this._request_id || !r.message) return;
+			this.render(r.message, args);
+		});
+	}
+
+	render(data, args) {
+		this.render_cards(data.cards || {});
+
+		this.render_chart("od-status-chart", "By Status", data.status, {
+			type: "donut",
+			height: 260,
+			colors_by_label: { Draft: "#ffa00a", Dispatched: "#28a745", Cancelled: "#e03131" },
+		});
+
+		this.render_chart("od-transit-chart", "Inter-Office Transit Status", data.transit, {
+			type: "donut",
+			height: 260,
+			colors_by_label: {
+				"In Transit": "#ffa00a",
+				Received: "#28a745",
+				Cancelled: "#e03131",
+				"No Transit Entry": "#98a2b3",
+			},
+		});
+
+		this.render_chart("od-medium-chart", "By Medium", data.medium);
+		this.render_chart("od-courier-chart", "By Courier", data.courier);
+
+		if (args.project) {
+			this.render_chart("od-subject-chart", "Dispatches by Subject", data.subject, {
+				type: "pie",
+				height: 300,
+			});
+		} else {
+			this.render_empty("od-subject-chart", "Dispatches by Subject", __("Select a Project to see the subject split"));
+		}
+
+		this.render_chart("od-to-branch-chart", "Inter-Office: By Destination Branch", data.to_branch);
+		this.render_chart("od-from-branch-chart", "By Sending Branch", data.from_branch);
+		this.render_chart(
+			"od-location-chart",
+			args.district ? `By Taluka (${args.district})` : "By District",
+			data.location
+		);
+
+		this.render_trend(data.trend || []);
+	}
+
+	render_cards(c) {
+		const avg = c.avg_transit_days;
+		const cards = [
+			{ label: "Total", value: c.total, color: "#5e64ff" },
+			{ label: "Draft", value: c.draft, color: "#ffa00a" },
+			{ label: "Dispatched", value: c.dispatched, color: "#28a745" },
+			{ label: "Cancelled", value: c.cancelled, color: "#e03131" },
+			{ label: "Inter Office", value: c.inter_office, color: "#7c3aed" },
+			{ label: "In Transit", value: c.in_transit, color: "#d97706" },
+			{ label: "Received", value: c.received, color: "#0d9488" },
+			{
+				label: "Avg Transit Days",
+				value: avg === null || avg === undefined ? "–" : avg,
+				color: "#475569",
+			},
+			{ label: "Mail Not Sent", value: c.mail_pending, color: "#9c1f1f" },
+		];
+
+		this.body.find(".cards-row").html(
+			cards
+				.map(
+					(card) => `
+				<div class="od-card" style="background:${card.color}15;border-left-color:${card.color};">
+					<div class="od-card-value">${frappe.utils.escape_html(String(card.value ?? 0))}</div>
+					<div class="od-card-label">${__(card.label)}</div>
+				</div>`
+				)
+				.join("")
+		);
+	}
+
+	reset_box(box_id) {
+		const wrapper = this.body.find(`#${box_id}`);
+		wrapper.empty();
+		return wrapper;
+	}
+
+	render_empty(box_id, title, message) {
+		this.reset_box(box_id).html(`
+			<div class="od-chart-title">${__(title)}</div>
+			<div class="od-empty">${message || __("No data for the selected filters")}</div>
+		`);
+	}
+
+	render_chart(box_id, title, data, opts = {}) {
+		data = data || [];
+		if (!data.length) {
+			this.render_empty(box_id, title);
+			return;
+		}
+
+		const labels = data.map((d) => d.label || "Unknown");
+		const container = $("<div class='chart-container'></div>").appendTo(this.reset_box(box_id))[0];
+		const type = opts.type || "bar";
+
+		const colors = opts.colors_by_label
+			? labels.map((l) => opts.colors_by_label[l] || "#5e64ff")
+			: ["#5e64ff"];
+
+		new frappe.Chart(container, {
+			title: __(title),
+			data: {
+				labels,
+				datasets: [{ name: __("Count"), values: data.map((d) => d.count) }],
+			},
+			type,
+			height: opts.height || 220,
+			colors,
+		});
+	}
+
+	render_trend(data) {
+		const title = "Monthly Dispatch Trend (last 6 months)";
+		if (!data.length) {
+			this.render_empty("od-trend-chart", title);
+			return;
+		}
+
+		const container = $("<div class='chart-container'></div>").appendTo(this.reset_box("od-trend-chart"))[0];
+
+		new frappe.Chart(container, {
+			title: __(title),
+			data: {
+				labels: data.map((d) => d.label),
+				datasets: [
+					{ name: __("All Outward"), values: data.map((d) => d.count) },
+					{ name: __("Inter Office"), values: data.map((d) => d.inter_office || 0) },
+				],
+			},
+			type: "line",
+			height: 240,
+			colors: ["#5e64ff", "#7c3aed"],
+			lineOptions: { regionFill: 1 },
+		});
+	}
+}
