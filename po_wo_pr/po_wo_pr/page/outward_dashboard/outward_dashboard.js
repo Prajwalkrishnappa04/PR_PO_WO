@@ -112,8 +112,12 @@ class OutwardDashboard {
 	}
 
 	load_districts() {
+		this.district_labels = {};
 		frappe.call({ method: OUTWARD_METHOD + "get_districts" }).then((r) => {
-			this.district.set_data(r.message || []);
+			const rows = r.message || [];
+			rows.forEach((d) => (this.district_labels[d.value] = d.label));
+			// label = District title shown in the dropdown, value = District ID used for filtering
+			this.district.set_data(rows);
 		});
 	}
 
@@ -188,20 +192,18 @@ class OutwardDashboard {
 		this.render_chart("od-medium-chart", "By Medium", data.medium);
 		this.render_chart("od-courier-chart", "By Courier", data.courier);
 
-		if (args.project) {
-			this.render_chart("od-subject-chart", "Dispatches by Subject", data.subject, {
-				type: "pie",
-				height: 300,
-			});
-		} else {
-			this.render_empty("od-subject-chart", "Dispatches by Subject", __("Select a Project to see the subject split"));
-		}
+		this.render_ranked_list(
+			"od-subject-chart",
+			args.project ? `Top Subjects (${args.project})` : "Top Subjects",
+			data.subject,
+			(data.cards || {}).total
+		);
 
 		this.render_chart("od-to-branch-chart", "Inter-Office: By Destination Branch", data.to_branch);
 		this.render_chart("od-from-branch-chart", "By Sending Branch", data.from_branch);
 		this.render_chart(
 			"od-location-chart",
-			args.district ? `By Taluka (${args.district})` : "By District",
+			args.district ? `By Taluka (${this.district_labels[args.district] || args.district})` : "By District",
 			data.location
 		);
 
@@ -209,7 +211,6 @@ class OutwardDashboard {
 	}
 
 	render_cards(c) {
-		const avg = c.avg_transit_days;
 		const cards = [
 			{ label: "Total", value: c.total, color: "#5e64ff" },
 			{ label: "Draft", value: c.draft, color: "#ffa00a" },
@@ -218,12 +219,6 @@ class OutwardDashboard {
 			{ label: "Inter Office", value: c.inter_office, color: "#7c3aed" },
 			{ label: "In Transit", value: c.in_transit, color: "#d97706" },
 			{ label: "Received", value: c.received, color: "#0d9488" },
-			{
-				label: "Avg Transit Days",
-				value: avg === null || avg === undefined ? "–" : avg,
-				color: "#475569",
-			},
-			{ label: "Mail Not Sent", value: c.mail_pending, color: "#9c1f1f" },
 		];
 
 		this.body.find(".cards-row").html(
@@ -249,6 +244,38 @@ class OutwardDashboard {
 		this.reset_box(box_id).html(`
 			<div class="od-chart-title">${__(title)}</div>
 			<div class="od-empty">${message || __("No data for the selected filters")}</div>
+		`);
+	}
+
+	// Subject names are long, so a ranked list reads better than a pie or a bar chart
+	render_ranked_list(box_id, title, data, overall_total) {
+		data = data || [];
+		if (!data.length) {
+			this.render_empty(box_id, title);
+			return;
+		}
+
+		// share is out of all filtered documents, not just the top rows shown
+		const total = overall_total || data.reduce((sum, d) => sum + (d.count || 0), 0);
+		const max = Math.max(...data.map((d) => d.count || 0), 1);
+		const esc = frappe.utils.escape_html;
+
+		const rows = data
+			.map((d) => {
+				const share = total ? Math.round((d.count / total) * 100) : 0;
+				return `
+				<div class="od-rank-row">
+					<div class="od-rank-label" title="${esc(d.label || "")}">${esc(d.label || __("Unknown"))}</div>
+					<div class="od-rank-bar"><span style="width:${(d.count / max) * 100}%"></span></div>
+					<div class="od-rank-count">${d.count}</div>
+					<div class="od-rank-share">${share}%</div>
+				</div>`;
+			})
+			.join("");
+
+		this.reset_box(box_id).html(`
+			<div class="od-chart-title">${esc(__(title))}</div>
+			<div class="od-rank-list">${rows}</div>
 		`);
 	}
 
