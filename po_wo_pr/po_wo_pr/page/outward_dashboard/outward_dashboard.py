@@ -90,23 +90,29 @@ def get_dashboard_data(project=None, subject=None, month=None, academic_year=Non
             SUM(od.docstatus = 2) AS cancelled,
             SUM(od.docstatus < 2 AND od.inter_office = 1) AS inter_office,
             SUM(od.docstatus = 1 AND od.inter_office = 1 AND od.transit_status = 'In Transit') AS in_transit,
-            SUM(od.docstatus = 1 AND od.inter_office = 1 AND od.transit_status = 'Received') AS received,
-            SUM(od.docstatus = 1 AND IFNULL(od.concern_person, '') != '' AND IFNULL(od.mail_sent, 0) = 0) AS mail_pending
+            SUM(od.docstatus = 1 AND od.inter_office = 1 AND od.transit_status = 'Received') AS received
         FROM `tabOutward Documents` od
         {_where(conditions)}
     """, values, as_dict=True)[0]
 
-    # Average days from sending to receiving, for inter-office documents already received
-    cards["avg_transit_days"] = frappe.db.sql(f"""
-        SELECT ROUND(AVG(DATEDIFF(t.date_of_receiving, t.date_of_sending)), 1)
-        FROM `tabOutward Documents` od
-        INNER JOIN `tabInward Outward Transit` t ON t.name = od.transit_record
-        {_where(conditions, "t.status = 'Received'", "t.date_of_receiving IS NOT NULL",
-                "t.date_of_sending IS NOT NULL")}
-    """, values)[0][0]
-
     # Location: by district, drilling down to taluka once a district is chosen
-    level = "od.taluka" if district else "od.district"
+    # od.district / od.taluka hold IDs (e.g. "Gujarat-Surat"); show their title fields
+    if district:
+        level_id, title_join = "od.taluka", "LEFT JOIN `tabTaluka` loc ON loc.name = od.taluka"
+        level_title = "loc.taluka"
+    else:
+        level_id, title_join = "od.district", "LEFT JOIN `tabDistrict` loc ON loc.name = od.district"
+        level_title = "loc.district"
+
+    location = frappe.db.sql(f"""
+        SELECT IFNULL(NULLIF({level_title}, ''), {level_id}) AS label, COUNT(*) AS count
+        FROM `tabOutward Documents` od
+        {title_join}
+        {_where(conditions, active, f"IFNULL({level_id}, '') != ''")}
+        GROUP BY {level_id}, label
+        ORDER BY count DESC
+        LIMIT 20
+    """, values, as_dict=True)
 
     trend_values = dict(values, months=int(months))
     trend = frappe.db.sql(f"""
@@ -131,23 +137,25 @@ def get_dashboard_data(project=None, subject=None, month=None, academic_year=Non
         ),
         "medium": _group(conditions, values, "od.meduium", active, "IFNULL(od.meduium, '') != ''"),
         "courier": _group(conditions, values, "od.url", active, "IFNULL(od.url, '') != ''"),
-        "subject": _group(conditions, values, "od.subject", active, "IFNULL(od.subject, '') != ''")
-        if project else [],
+        "subject": _group(conditions, values, "od.subject", active, "IFNULL(od.subject, '') != ''",
+                          limit=15),
         "to_branch": _group(
             conditions, values, "od.to_branch", active, "od.inter_office = 1",
             "IFNULL(od.to_branch, '') != ''",
         ),
         "from_branch": _group(conditions, values, "od.maa_branch", active, "IFNULL(od.maa_branch, '') != ''"),
-        "location": _group(conditions, values, level, active, f"IFNULL({level}, '') != ''", limit=20),
+        "location": location,
         "trend": trend,
     }
 
 
 @frappe.whitelist()
 def get_districts():
-    return frappe.db.sql_list("""
-        SELECT DISTINCT district
-        FROM `tabOutward Documents`
-        WHERE IFNULL(district, '') != ''
-        ORDER BY district
-    """)
+    """District filter options: value is the District ID, label its title."""
+    return frappe.db.sql("""
+        SELECT DISTINCT od.district AS value, IFNULL(NULLIF(d.district, ''), od.district) AS label
+        FROM `tabOutward Documents` od
+        LEFT JOIN `tabDistrict` d ON d.name = od.district
+        WHERE IFNULL(od.district, '') != ''
+        ORDER BY label
+    """, as_dict=True)

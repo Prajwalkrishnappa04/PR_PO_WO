@@ -68,3 +68,49 @@
 		width: 100%;
 	}
 }
+
+.outward-dashboard .od-rank-list {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.outward-dashboard .od-rank-row {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) minmax(0, 1.4fr) 48px 40px;
+	align-items: center;
+	gap: 10px;
+	font-size: 12.5px;
+}
+
+.outward-dashboard .od-rank-label {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.outward-dashboard .od-rank-bar {
+	height: 8px;
+	border-radius: 4px;
+	background: var(--gray-100, #f1f3f5);
+	overflow: hidden;
+}
+
+.outward-dashboard .od-rank-bar span {
+	display: block;
+	height: 100%;
+	border-radius: 4px;
+	background: #5e64ff;
+}
+
+.outward-dashboard .od-rank-count {
+	text-align: right;
+	font-weight: 600;
+}
+
+.outward-dashboard .od-rank-share {
+	text-align: right;
+	color: var(--text-muted, #888);
+}
