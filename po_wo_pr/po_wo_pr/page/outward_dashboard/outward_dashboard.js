@@ -178,15 +178,10 @@ class OutwardDashboard {
 			colors_by_label: { Draft: "#ffa00a", Dispatched: "#28a745", Cancelled: "#e03131" },
 		});
 
-		this.render_chart("od-transit-chart", "Inter-Office Transit Status", data.transit, {
+		this.render_chart("od-transit-chart", "By Transit Status", data.transit, {
 			type: "donut",
 			height: 260,
-			colors_by_label: {
-				"In Transit": "#ffa00a",
-				Received: "#28a745",
-				Cancelled: "#e03131",
-				"No Transit Entry": "#98a2b3",
-			},
+			colors_by_label: { "In Transit": "#ffa00a", Received: "#28a745", Cancelled: "#e03131" },
 		});
 
 		this.render_chart("od-medium-chart", "By Medium", data.medium);
@@ -217,8 +212,6 @@ class OutwardDashboard {
 			{ label: "Dispatched", value: c.dispatched, color: "#28a745" },
 			{ label: "Cancelled", value: c.cancelled, color: "#e03131" },
 			{ label: "Inter Office", value: c.inter_office, color: "#7c3aed" },
-			{ label: "In Transit", value: c.in_transit, color: "#d97706" },
-			{ label: "Received", value: c.received, color: "#0d9488" },
 		];
 
 		this.body.find(".cards-row").html(
