@@ -88,9 +88,7 @@ def get_dashboard_data(project=None, subject=None, month=None, academic_year=Non
             SUM(od.docstatus = 0) AS draft,
             SUM(od.docstatus = 1) AS dispatched,
             SUM(od.docstatus = 2) AS cancelled,
-            SUM(od.docstatus < 2 AND od.inter_office = 1) AS inter_office,
-            SUM(od.docstatus = 1 AND od.inter_office = 1 AND od.transit_status = 'In Transit') AS in_transit,
-            SUM(od.docstatus = 1 AND od.inter_office = 1 AND od.transit_status = 'Received') AS received
+            SUM(od.docstatus < 2 AND od.inter_office = 1) AS inter_office
         FROM `tabOutward Documents` od
         {_where(conditions)}
     """, values, as_dict=True)[0]
@@ -130,11 +128,7 @@ def get_dashboard_data(project=None, subject=None, month=None, academic_year=Non
     return {
         "cards": cards,
         "status": _group(conditions, values, DOCSTATUS_LABEL),
-        "transit": _group(
-            conditions, values,
-            "IFNULL(NULLIF(od.transit_status, ''), 'No Transit Entry')",
-            "od.docstatus = 1", "od.inter_office = 1",
-        ),
+        "transit": _group(conditions, values, "od.transit_status", "IFNULL(od.transit_status, '') != ''"),
         "medium": _group(conditions, values, "od.meduium", active, "IFNULL(od.meduium, '') != ''"),
         "courier": _group(conditions, values, "od.url", active, "IFNULL(od.url, '') != ''"),
         "subject": _group(conditions, values, "od.subject", active, "IFNULL(od.subject, '') != ''",
