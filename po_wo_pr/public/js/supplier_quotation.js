@@ -84,6 +84,14 @@ frappe.ui.form.on("Supplier Quotation", {
                 () => make_work_order_entry(frm),
                 "Create"
             );
+            frm.add_custom_button(
+                __("Work Order Form"),
+                () => frappe.model.open_mapped_doc({
+                    method: "po_wo_pr.overrides.work_order_form.make_work_order_form_from_supplier_quotation",
+                    frm: frm,
+                }),
+                __("Create")
+            );
             frm.page.set_inner_btn_group_as_primary("Create");
         }
 

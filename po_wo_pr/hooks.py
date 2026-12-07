@@ -208,8 +208,15 @@ doc_events = {
 	},
 	"Purchase Receipt": {
 		"after_insert": "po_wo_pr.api.setup.set_purchase_receipt_po_fields",
-		"on_submit": "po_wo_pr.api.setup.update_po_received_qty",
-		"on_cancel": "po_wo_pr.api.setup.update_po_received_qty",
+		"before_insert": "po_wo_pr.overrides.work_order_form.link_to_wof",
+		"on_submit": [
+			"po_wo_pr.api.setup.update_po_received_qty",
+			"po_wo_pr.overrides.work_order_form.update_wof_progress"
+		],
+		"on_cancel": [
+			"po_wo_pr.api.setup.update_po_received_qty",
+			"po_wo_pr.overrides.work_order_form.update_wof_progress"
+		],
 		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no"
 	},
 	"Purchase Order": {
@@ -237,7 +244,10 @@ doc_events = {
 		"on_cancel": "po_wo_pr.overrides.branch_approval.sync_approval_assignment"
 	},
 	"Purchase Invoice": {
-		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no"
+		"before_insert": "po_wo_pr.overrides.work_order_form.link_to_wof",
+		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no",
+		"on_submit": "po_wo_pr.overrides.work_order_form.update_wof_progress",
+		"on_cancel": "po_wo_pr.overrides.work_order_form.update_wof_progress"
 	},
 	"Request for Quotation": {
 		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no"
