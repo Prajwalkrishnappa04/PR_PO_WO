@@ -54,7 +54,7 @@ def get_supplier_quotation_comparison(rfq_name):
     rfq_items = frappe.get_all(
         "Request for Quotation Item",
         filters={"parent": rfq_name},
-        fields=["name", "item_code", "item_name", "uom"]
+        fields=["name", "item_code", "item_name", "qty", "uom"]
     )
 
     if not rfq_items:
@@ -84,6 +84,7 @@ def get_supplier_quotation_comparison(rfq_name):
         data = {}
         for rfq_item in rfq_items:
             data[rfq_item.item_code] = {
+                "qty": rfq_item.qty,
                 "item_name": rfq_item.item_name,
                 "uom": rfq_item.uom,
                 "rates": {}
@@ -106,6 +107,7 @@ def get_supplier_quotation_comparison(rfq_name):
     data = {}
     for rfq_item in rfq_items:
         data[rfq_item.item_code] = {
+            "qty": rfq_item.qty,
             "item_name": rfq_item.item_name,
             "uom": rfq_item.uom,
             "rates": {}
