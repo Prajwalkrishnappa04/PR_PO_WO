@@ -486,13 +486,14 @@ fixtures = [
             "Supplier Quotation Approval",
             "Purchase Order Approval",
             "Material request WF",
+            "Gate Pass Approval",
         ]]]
     },
 
     # states/actions the purchase workflows depend on (not shipped by Frappe)
     {
         "dt": "Workflow State",
-        "filters": [["name", "in", ["Pending Approval"]]]
+        "filters": [["name", "in", ["Pending Approval", "Pending Project Manager Approval", "Pending HR Approval"]]]
     },
     {
         "dt": "Workflow Action Master",

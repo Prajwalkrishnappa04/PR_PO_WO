@@ -7,5 +7,23 @@
   "name": "Pending Approval",
   "style": "",
   "workflow_state_name": "Pending Approval"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-08 13:00:00.000000",
+  "name": "Pending Project Manager Approval",
+  "style": "Warning",
+  "workflow_state_name": "Pending Project Manager Approval"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": "",
+  "modified": "2026-12-08 13:00:00.000000",
+  "name": "Pending HR Approval",
+  "style": "Warning",
+  "workflow_state_name": "Pending HR Approval"
  }
 ]

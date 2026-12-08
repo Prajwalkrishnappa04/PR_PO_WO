@@ -1,0 +1,133 @@
+{%- macro tm(t) -%}
+{%- if t -%}{{ frappe.utils.get_time(t).strftime("%I:%M %p") }}{%- endif -%}
+{%- endmacro -%}
+{%- macro opt(label) -%}
+<span class="opt-lbl">{{ label }}</span><span class="box">{% if doc.reason_type == label %}&#10003;{% endif %}</span>
+{%- endmacro -%}
+{%- set d = frappe.utils.getdate(doc.date) if doc.date else None -%}
+{%- set head = frappe.db.get_value("Employee", doc.department_head, "employee_name") if doc.department_head else "" -%}
+{%- set approver = frappe.db.get_value("User", doc.approved_by, "full_name") if doc.approved_by else "" -%}
+
+<style>
+	.gp-page { border: 4px solid #000; padding: 6mm 7mm 6mm 7mm; font-family: "Times New Roman", Times, serif; font-size: 15px; font-weight: bold; color: #000; line-height: 1.2; box-sizing: border-box; width: 100%; }
+	.gp-page table { width: 100%; border-collapse: collapse; margin: 0; }
+	.gp-page td { padding: 0; vertical-align: bottom; font-weight: bold; }
+	.gp-page .row td { padding-top: 15px; }
+	/* label: shrink to its own text, never wrap or get covered by the next cell */
+	.gp-page .lb { width: 1%; white-space: nowrap; padding-right: 5px; }
+	.gp-page .gap { padding-left: 16px; }
+	/* value / blank line: takes the remaining width */
+	.gp-page .ln { border-bottom: 1px solid #000; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; }
+	.gp-page .ln-in { display: inline-block; border-bottom: 1px solid #000; text-align: center; }
+	.gp-title { text-align: center; font-size: 24px; letter-spacing: 1px; vertical-align: middle !important; }
+	.gp-logo { text-align: right; vertical-align: middle !important; }
+	.gp-logo img { height: 52px; }
+	/* reason options flow inline so a box can never sit on top of the next label */
+	.gp-page .opts { white-space: nowrap; }
+	.gp-page .box { display: inline-block; width: 17px; height: 17px; border: 1.5px solid #000; border-radius: 3px; vertical-align: middle; margin-left: 7px; margin-right: 18px; text-align: center; line-height: 17px; font-size: 14px; }
+	.gp-page .opt-lbl { vertical-align: middle; }
+</style>
+
+<div class="gp-page">
+	<table>
+		<tr>
+			<td style="width: 25%;">&nbsp;</td>
+			<td class="gp-title" style="width: 50%;">GATE PASS</td>
+			<td class="gp-logo" style="width: 25%;"><img src="/assets/po_wo_pr/images/maalogo.png" alt="Maa Foundation"></td>
+		</tr>
+	</table>
+
+	<table style="margin-top: 4px;">
+		<tr>
+			<td>To,<br>The Security Dept.,</td>
+			<td style="width: 1%; text-align: right; white-space: nowrap;">Date:&nbsp;<span class="ln-in" style="width: 34px;">{{ d.strftime("%d") if d else "&nbsp;" }}</span>&nbsp;/&nbsp;<span class="ln-in" style="width: 34px;">{{ d.strftime("%m") if d else "&nbsp;" }}</span>&nbsp;/&nbsp;<span class="ln-in" style="width: 66px;">{{ d.strftime("%Y") if d else "&nbsp;" }}</span></td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Please allow Mr./Ms.</td>
+			<td class="ln">{{ doc.employee_name or "&nbsp;" }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Emp. Code No:</td>
+			<td class="ln" style="width: 22%;">{{ doc.employee_code or "&nbsp;" }}</td>
+			<td class="lb gap">Dept.:</td>
+			<td class="ln" style="width: 28%;">{{ doc.department or "&nbsp;" }}</td>
+			<td class="lb gap">Dept. Head:</td>
+			<td class="ln" style="width: 28%;">{{ head or "&nbsp;" }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="opts">To go out for reason:&nbsp;&nbsp;{{ opt("Official") }}{{ opt("Personal") }}{{ opt("Leave") }}{{ opt("Other") }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Late coming:</td>
+			<td class="ln" style="width: 25%;">{{ doc.late_coming or "&nbsp;" }}</td>
+			<td class="lb gap">Early going:</td>
+			<td class="ln" style="width: 25%;">{{ doc.early_going or "&nbsp;" }}</td>
+			<td class="lb gap">Half Day:</td>
+			<td class="ln" style="width: 25%;">{{ doc.half_day or "&nbsp;" }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">From time:</td>
+			<td class="ln" style="width: 40%;">{{ tm(doc.from_time) or "&nbsp;" }}</td>
+			<td class="lb gap">{{ "" if doc.from_time else "AM/PM" }}&nbsp;to</td>
+			<td class="ln" style="width: 40%;">{{ tm(doc.to_time) or "&nbsp;" }}</td>
+			<td class="lb gap">{{ "" if doc.to_time else "AM/PM" }}&nbsp;</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Specify reason:</td>
+			<td class="ln">{{ (doc.reason or "") | replace("\n", " ") or "&nbsp;" }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Sign of Employee:</td>
+			<td class="ln" style="width: 40%;">&nbsp;</td>
+			<td class="lb gap">Sign of Dept. Head:</td>
+			<td class="ln" style="width: 40%;">&nbsp;</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Out time:</td>
+			<td class="ln" style="width: 45%;">{{ tm(doc.out_time) or "&nbsp;" }}</td>
+			<td class="lb gap">In time:</td>
+			<td class="ln" style="width: 45%;">{{ tm(doc.in_time) or "&nbsp;" }}</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Approved by:</td>
+			<td class="ln" style="width: 55%;">{{ approver or "&nbsp;" }}</td>
+			<td class="lb gap">Sign:</td>
+			<td class="ln" style="width: 35%;">&nbsp;</td>
+		</tr>
+	</table>
+
+	<table>
+		<tr class="row">
+			<td class="lb">Sign of Security:</td>
+			<td class="ln" style="width: 45%;">&nbsp;</td>
+			<td style="width: 40%;">&nbsp;</td>
+		</tr>
+	</table>
+</div>
