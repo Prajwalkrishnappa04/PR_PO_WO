@@ -11,10 +11,10 @@
  "fields": [
   {
    "fieldname": "relation",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "in_list_view": 1,
    "label": "Relation",
-   "options": "\nBrother\nSister\nOther"
+   "options": "Relation"
   },
   {
    "fieldname": "details",

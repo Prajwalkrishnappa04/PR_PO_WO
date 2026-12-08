@@ -211,7 +211,7 @@
 		</colgroup>
 		<tr>
 			<td class="lbl">College/School name:</td>
-			<td>{{ doc.office_note_college_school or "" }}</td>
+			<td>{{ (frappe.db.get_value("School College", doc.office_note_college_school, "schoolcollege") if doc.office_note_college_school else "") or "" }}</td>
 		</tr>
 		<tr>
 			<td class="lbl">School/College fees:</td>

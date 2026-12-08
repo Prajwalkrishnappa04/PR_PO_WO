@@ -73,7 +73,7 @@
   "office_note_crops",
   "office_note_agri_income",
   "office_note_text",
-  "office_note_heading_approval",
+  "section_break_office_note_approval",
   "office_note_decision",
   "office_note_decision_reason",
   "office_note_prepared_by",
@@ -387,8 +387,9 @@
   {
    "depends_on": "eval:doc.office_note_form",
    "fieldname": "office_note_college_school",
-   "fieldtype": "Data",
-   "label": "College / School Name"
+   "fieldtype": "Link",
+   "label": "College / School Name",
+   "options": "School College"
   },
   {
    "depends_on": "eval:doc.office_note_form",
@@ -512,8 +513,8 @@
   },
   {
    "depends_on": "eval:doc.office_note_form",
-   "fieldname": "office_note_heading_approval",
-   "fieldtype": "Heading",
+   "fieldname": "section_break_office_note_approval",
+   "fieldtype": "Section Break",
    "label": "Approval Details"
   },
   {
