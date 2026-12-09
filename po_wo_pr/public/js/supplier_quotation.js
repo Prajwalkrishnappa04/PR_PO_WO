@@ -11,10 +11,6 @@ frappe.ui.form.on("Supplier Quotation", {
             };
         });
 
-        if (frm.is_new()) {
-            frm._last_fetched_rfq = null;
-            fetch_contact_details(frm);
-        }
     },
     onload_post_render: function (frm) {
         if (frm.is_new()) {
@@ -106,11 +102,7 @@ frappe.ui.form.on("Supplier Quotation", {
     },
     items_add(frm) {
         hide_supplier_quotation_item_gst_fields(frm);
-        fetch_contact_details(frm);
     },
-    items_remove(frm) {
-        fetch_contact_details(frm);
-    }
 });
 
 frappe.ui.form.on("Supplier Quotation Item", {
@@ -226,40 +218,6 @@ function set_default_branch(frm) {
         });
 }
 
-// Pulls contact persons from the Request for
-// Quotation the first item row came from. Runs once per RFQ -- the guard
-// keeps repeated items_add events from re-fetching the same values.
-function fetch_contact_details(frm) {
-    if (!frm.doc.items || !frm.doc.items.length) return;
-    let rfq_name = frm.doc.items[0].request_for_quotation;
-    if (!rfq_name) return;
-    if (frm._last_fetched_rfq === rfq_name) return;
-    frm._last_fetched_rfq = rfq_name;
-
-    frappe.call({
-        method: "frappe.client.get_list",
-        args: {
-            doctype: "MR Contact Person",
-            parent: "Request for Quotation",
-            filters: {
-                parent: rfq_name,
-                parenttype: "Request for Quotation"
-            },
-            fields: ["contact_person"],
-            limit_page_length: 0
-        },
-        callback: function (r) {
-            if (r.message && r.message.length) {
-                frm.clear_table("custom_contact_personss");
-                r.message.forEach(function (row) {
-                    let child = frm.add_child("custom_contact_personss");
-                    child.contact_person = row.contact_person;
-                });
-                frm.refresh_field("custom_contact_personss");
-            }
-        }
-    });
-}
 
 // Supplier Quotation Comparison tab: same layout as the one on Request for Quotation
 function render_rfq_comparison(frm) {

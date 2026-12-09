@@ -126,6 +126,23 @@ frappe.ui.form.on("Work Order Form", {
 		});
 	},
 
+	async payment_terms_template(frm) {
+		if (!frm.doc.payment_terms_template) return;
+		const { message } = await frappe.call({
+			method: "erpnext.controllers.accounts_controller.get_payment_terms",
+			args: {
+				terms_template: frm.doc.payment_terms_template,
+				posting_date: frm.doc.transaction_date,
+				grand_total: frm.doc.rounded_total || frm.doc.grand_total,
+			},
+		});
+		if (message) await frm.set_value("payment_schedule", message);
+	},
+
+	transaction_date(frm) {
+		if (frm.doc.payment_terms_template) frm.trigger("payment_terms_template");
+	},
+
 	custom_term_selection(frm) {
 		set_terms_from_selection(frm);
 	},
@@ -166,6 +183,46 @@ frappe.ui.form.on("Work Order Form Tax", {
 	tax_amount: calculate_totals_row,
 	row_id: calculate_totals_row,
 });
+
+frappe.ui.form.on("Payment Schedule", {
+	async payment_term(frm, cdt, cdn) {
+		if (frm.doctype !== "Work Order Form") return;
+		const row = locals[cdt][cdn];
+		if (!row.payment_term) return;
+		const { message } = await frappe.call({
+			method: "erpnext.controllers.accounts_controller.get_payment_term_details",
+			args: {
+				term: row.payment_term,
+				posting_date: frm.doc.transaction_date,
+				grand_total: frm.doc.rounded_total || frm.doc.grand_total,
+			},
+		});
+		if (message) {
+			Object.assign(row, message);
+			frm.refresh_field("payment_schedule");
+		}
+	},
+	invoice_portion(frm) {
+		if (frm.doctype === "Work Order Form") update_payment_amounts(frm);
+	},
+	payment_amount(frm, cdt, cdn) {
+		if (frm.doctype !== "Work Order Form") return;
+		const row = locals[cdt][cdn];
+		const total = frm.doc.rounded_total || frm.doc.grand_total;
+		row.invoice_portion = total ? flt(row.payment_amount) * 100 / total : 0;
+		frm.refresh_field("payment_schedule");
+	},
+});
+
+function update_payment_amounts(frm) {
+	const total = frm.doc.rounded_total || frm.doc.grand_total;
+	(frm.doc.payment_schedule || []).forEach((row) => {
+		if (row.invoice_portion) {
+			row.payment_amount = flt(total * flt(row.invoice_portion) / 100, precision("payment_amount", row));
+		}
+	});
+	frm.refresh_field("payment_schedule");
+}
 
 function calculate_totals_row(frm) {
 	calculate_totals(frm);
@@ -237,6 +294,7 @@ function calculate_totals(frm) {
 		rounded_total: rounded_total,
 		rounding_adjustment: rounding_adjustment,
 	});
+	update_payment_amounts(frm);
 	frm.refresh_field("items");
 	frm.refresh_field("taxes");
 }

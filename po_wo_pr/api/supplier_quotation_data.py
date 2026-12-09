@@ -1,6 +1,15 @@
 import frappe
 
 
+def get_dashboard_data(data):
+    """Hide Auto Repeat from Supplier Quotation connections."""
+    for group in data.get("transactions", []):
+        group["items"] = [item for item in group["items"] if item != "Auto Repeat"]
+    data["transactions"] = [group for group in data.get("transactions", []) if group["items"]]
+    data.get("non_standard_fieldnames", {}).pop("Auto Repeat", None)
+    return data
+
+
 @frappe.whitelist()
 def get_rfq_comparison_for_supplier_quotation(sq_name):
     """Rate comparison for every RFQ this Supplier Quotation was raised against.

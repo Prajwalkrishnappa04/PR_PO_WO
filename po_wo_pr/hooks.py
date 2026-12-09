@@ -328,6 +328,7 @@ override_whitelisted_methods = {
 override_doctype_dashboards = {
 	"Request for Quotation": "po_wo_pr.overrides.request_for_quotation.get_dashboard_data",
 	"Purchase Order": "po_wo_pr.overrides.purchase_order.get_dashboard_data",
+	"Supplier Quotation": "po_wo_pr.api.supplier_quotation_data.get_dashboard_data",
 }
 
 # exempt linked doctypes from being automatically cancelled
