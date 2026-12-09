@@ -3,10 +3,14 @@
 
 frappe.ui.form.on("Gate Pass", {
 	onload(frm) {
-		// Frappe pre-fills every Time field of a new doc with the current time. Out / In time
-		// are filled by Security at the gate, so they must start empty.
+		// Gate Pass times are entered manually, not inferred from document creation.
 		if (frm.is_new()) {
-			frm.set_value({ out_time: null, in_time: null });
+			return frm.set_value({
+				from_time: null,
+				to_time: null,
+				out_time: null,
+				in_time: null,
+			});
 		}
 	},
 });

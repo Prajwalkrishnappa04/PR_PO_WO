@@ -5,4 +5,6 @@ from frappe.model.document import Document
 
 
 class GatePass(Document):
-	pass
+	def __setup__(self):
+		# Keep blank times when Frappe merges new-document defaults during insert.
+		self.dont_update_if_missing.extend(("from_time", "to_time", "out_time", "in_time"))
