@@ -242,6 +242,53 @@ def make_work_order_form_from_supplier_quotation(source_name, target_doc=None, a
 	return doc
 
 
+@frappe.whitelist()
+def make_work_order_form_from_material_request(source_name, target_doc=None, args=None):
+	"""Material Request -> Work Order Form (the WOF equivalent of "Create > Purchase Order")."""
+
+	def pending_qty(d):
+		return flt(d.stock_qty) - flt(d.ordered_qty or d.received_qty)
+
+	def update_item(obj, target, source_parent):
+		target.uom = obj.uom
+		target.qty = pending_qty(obj) / (flt(obj.conversion_factor) or 1)
+
+	doc = get_mapped_doc(
+		"Material Request",
+		source_name,
+		{
+			"Material Request": {
+				"doctype": WOF,
+				# `custom_contact_person` is a Table MultiSelect here but a Link on the WOF.
+				"field_no_map": [
+					"naming_series",
+					"transaction_date",
+					"status",
+					"per_received",
+					"amended_from",
+					"custom_contact_person",
+				],
+				"validation": {"docstatus": ["=", 1], "material_request_type": ["=", "Purchase"]},
+			},
+			"Material Request Item": {
+				"doctype": WOF_ITEM,
+				"field_map": [
+					["name", "material_request_item"],
+					["parent", "material_request"],
+				],
+				"field_no_map": ["received_qty"],
+				"postprocess": update_item,
+				"condition": lambda d: pending_qty(d) > 0,
+			},
+		},
+		target_doc,
+	)
+
+	doc.naming_series = "MF-WO-SER-.##.-.MFY"
+	doc.transaction_date = frappe.utils.nowdate()
+	return doc
+
+
 def _carry_header(doc, source_name):
 	"""Copy the buying header fields the PO flow carries (enquiry refs, contact persons)."""
 	doc = copy_enquiry_refs(WOF, source_name, doc)

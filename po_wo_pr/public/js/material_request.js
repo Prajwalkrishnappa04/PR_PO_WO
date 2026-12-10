@@ -75,6 +75,42 @@ frappe.ui.form.on("Material Request", {
     }
 });
 
+// ERPNext's controller refresh (old-style cscript) runs AFTER the refresh above, so
+// wrap it: strip the "Get Items From" buttons it re-adds, and add Create > Work Order Form.
+frappe.ui.form.on("Material Request", {
+    setup(frm) {
+        if (frm.cscript.__refresh_wrapped) return;
+        const original = frm.cscript.refresh;
+        frm.cscript.refresh = function (doc) {
+            const result = original ? original.call(this, doc) : undefined;
+            const group = __("Get Items From");
+            frm.remove_custom_button(__("Bill of Materials"), group);
+            frm.remove_custom_button(__("Sales Order"), group);
+            frm.remove_custom_button(__("Product Bundle"), group);
+            add_work_order_form_button(frm);
+            return result;
+        };
+        frm.cscript.__refresh_wrapped = true;
+    }
+});
+
+// Same rule as ERPNext's own Create > Purchase Order: submitted, not stopped, still pending.
+function add_work_order_form_button(frm) {
+    const doc = frm.doc;
+    if (doc.docstatus !== 1 || doc.status === "Stopped") return;
+    if (doc.material_request_type !== "Purchase") return;
+    if (flt(doc.per_ordered, frappe.defaults.get_default("float_precision")) >= 100) return;
+
+    frm.add_custom_button(
+        __("Work Order Form"),
+        () => frappe.model.open_mapped_doc({
+            method: "po_wo_pr.overrides.work_order_form.make_work_order_form_from_material_request",
+            frm: frm,
+        }),
+        __("Create")
+    );
+}
+
 frappe.ui.form.on("Material Request Item", {
     item_code(frm, cdt, cdn) {
         update_stock_balance(frm, cdt, cdn);

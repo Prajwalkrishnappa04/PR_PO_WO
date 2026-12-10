@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 
 from erpnext.stock.doctype.material_request.material_request import (
 	make_purchase_order as erpnext_make_purchase_order,
@@ -78,3 +79,18 @@ def make_request_for_quotation(source_name, target_doc=None):
 	"""
 	target_doc = erpnext_make_request_for_quotation(source_name, target_doc=target_doc)
 	return clear_unmapped_contact_fields(target_doc)
+
+
+def get_dashboard_data(data):
+	"""Material Request Connections: swap the Manufacturing group for a Service group.
+
+	ERPNext lists Work Order under Manufacturing. This app raises a Work Order Form from a
+	Material Request instead, and it links back through `Work Order Form Item.material_request`
+	(the same field name the dashboard already filters on).
+	"""
+	transactions = [
+		group for group in data.get("transactions", []) if group.get("label") != "Manufacturing"
+	]
+	transactions.append({"label": _("Service"), "items": ["Work Order Form"]})
+	data["transactions"] = transactions
+	return data
