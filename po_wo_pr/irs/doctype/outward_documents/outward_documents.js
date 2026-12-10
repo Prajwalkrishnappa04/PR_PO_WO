@@ -180,47 +180,6 @@ frappe.ui.form.on("Outward Documents", {
         );
     },
 
-    validate(frm) {
-        if (!frm.doc.concern_person || frm.doc.mail_sent || frm.__mail_handled || frm.__skip_mail) return;
-
-        frappe.validated = false;
-        frm.__mail_handled = true;
-
-        frappe.confirm(
-            __("Do you want to send an email notification to the Concern Person?"),
-            () => {
-                // Yes
-                frappe.call({
-                    method: "po_wo_pr.irs.doctype.outward_documents.outward_documents.send_concern_person_mail",
-                    args: {
-                        concern_person: frm.doc.concern_person,
-                        docname: frm.doc.name,
-                        date: frm.doc.date,
-                        project: frm.doc.project || "",
-                        subject: frm.doc.subject || "",
-                        doc_no: frm.doc.doc_no || ""
-                    },
-                    callback(r) {
-                        if (!r.exc) {
-                            frappe.show_alert({ message: __("Email sent successfully"), indicator: "green" });
-                            frm.set_value("mail_sent", 1);
-                        }
-                        frm.__mail_handled = false;
-                        frm.save();
-                    }
-                });
-            },
-            () => {
-                // No or X — save without sending, skip dialog on the re-triggered save
-                frm.__mail_handled = false;
-                frm.__skip_mail = true;
-                frm.save().then(() => {
-                    frm.__skip_mail = false;
-                });
-            }
-        );
-    },
-
     inter_office(frm) {
         if (frm.doc.inter_office && !frm.doc.to_branch) {
             frm.set_value("to_branch", DEFAULT_INTER_OFFICE_BRANCH);

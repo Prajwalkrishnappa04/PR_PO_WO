@@ -17,3 +17,4 @@ po_wo_pr.patches.cleanup_office_note_extra_doctypes #2026-11-17 --013
 po_wo_pr.patches.create_payment_categories #2026-12-01 --014
 po_wo_pr.patches.add_mrn_quantity_fields #2026-12-03 --015
 po_wo_pr.patches.create_relation_masters #2026-12-08 --016
+po_wo_pr.patches.fix_outward_email_template_remarks #2026-12-10 --017
