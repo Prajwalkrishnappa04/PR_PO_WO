@@ -111,6 +111,7 @@
    "fetch_from": "employee.reports_to",
    "fieldname": "department_head",
    "fieldtype": "Link",
+   "ignore_user_permissions": 1,
    "label": "Dept. Head",
    "options": "Employee"
   },
