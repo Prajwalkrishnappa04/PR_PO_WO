@@ -9,12 +9,15 @@
   "employee",
   "start",
   "end",
-  "driver",
+  "free_from",
+  "free_to",
   "vehicle",
+  "driver",
   "project",
   "team",
   "total_passengers",
   "destination",
+  "source",
   "allocation_date"
  ],
  "fields": [
@@ -38,7 +41,9 @@
    "fieldname": "driver",
    "fieldtype": "Link",
    "label": "Driver",
-   "options": "Driver"
+   "options": "Driver",
+   "fetch_from": "vehicle.custom_default_driver",
+   "fetch_if_empty": 1
   },
   {
    "fieldname": "vehicle",
@@ -55,7 +60,8 @@
    "fieldname": "project",
    "fieldtype": "Link",
    "label": "Project",
-   "options": "Maa Project"
+   "options": "Maa Project",
+   "reqd": 1
   },
   {
    "fieldname": "allocation_date",
@@ -71,12 +77,30 @@
    "fieldname": "destination",
    "fieldtype": "Data",
    "label": "Destination"
+  },
+  {
+   "default": "Maa Foundation",
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "Source"
+  },
+  {
+   "fieldname": "free_from",
+   "fieldtype": "Time",
+   "label": "Free From",
+   "description": "Driver and vehicle are free inside the booking from this time"
+  },
+  {
+   "fieldname": "free_to",
+   "fieldtype": "Time",
+   "label": "Free To",
+   "mandatory_depends_on": "eval:doc.free_from"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-17 14:22:45.585523",
+ "modified": "2026-12-14 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Maa Foundation Hr Customization",
  "name": "Maa Driver Allocation",

@@ -11,10 +11,24 @@ CLOSE_TIME = time(21, 0)
 def fmt_time(t):
     return get_time(t).strftime("%I:%M %p").lstrip("0")   # 06:00:00 -> 6:00 AM
 
+
+def free_window(b):
+    """(free_from, free_to) as time objects, or None if the booking has no free window."""
+    if b.get("free_from") and b.get("free_to"):
+        return get_time(b.free_from), get_time(b.free_to)
+    return None
+
+
+def fits_in_free_window(inner, outer):
+    """True if booking `inner` lies completely inside the free window of booking `outer`."""
+    win = free_window(outer)
+    return bool(win) and win[0] <= get_time(inner.start) and get_time(inner.end) <= win[1]
+
 class MaaDriverAllocation(Document):
     def validate(self):
         self.check_not_past()
         self.check_times()
+        self.check_free_window()
         self.check_overlap("vehicle")
         self.check_overlap("driver")
         self.check_future()
@@ -25,6 +39,18 @@ class MaaDriverAllocation(Document):
             frappe.throw(_("End time must be after start time"))
         if start < OPEN_TIME or end > CLOSE_TIME:
             frappe.throw(_("Bookings are only allowed between 6:00 AM and 9:00 PM"))
+
+    def check_free_window(self):
+        if not self.free_from and not self.free_to:
+            return
+        if not (self.free_from and self.free_to):
+            frappe.throw(_("Set both Free From and Free To, or leave both empty"))
+        free_from, free_to = get_time(self.free_from), get_time(self.free_to)
+        if free_from >= free_to:
+            frappe.throw(_("Free To must be after Free From"))
+        if free_from <= get_time(self.start) or free_to >= get_time(self.end):
+            frappe.throw(_("The free time must be inside the booking, between {0} and {1}").format(
+                fmt_time(self.start), fmt_time(self.end)))
 
     def check_future(self):
         booking_date = getdate(self.allocation_date)
@@ -55,7 +81,7 @@ class MaaDriverAllocation(Document):
         if not value:
             return
 
-        clash = frappe.get_all(
+        overlapping = frappe.get_all(
             "Maa Driver Allocation",
             filters={
                 field: value,
@@ -64,9 +90,11 @@ class MaaDriverAllocation(Document):
                 "start": ["<", self.end],
                 "end": [">", self.start],
             },
-            fields=["start", "end", "employee"],
-            limit=1,
+            fields=["start", "end", "employee", "free_from", "free_to"],
         )
+        # A time overlap is fine when one booking sits fully inside the other's free window
+        clash = [c for c in overlapping
+                 if not fits_in_free_window(self, c) and not fits_in_free_window(c, self)]
         if not clash:
             return
         c = clash[0]
@@ -79,9 +107,12 @@ class MaaDriverAllocation(Document):
             who = frappe.db.get_value("Vehicle", value, "model") or value
         booker = frappe.db.get_value("Employee", c.employee, "employee_name") or c.employee
 
+        free = ""
+        if free_window(c):
+            free = _(" (free only from {0} to {1})").format(fmt_time(c.free_from), fmt_time(c.free_to))
         frappe.throw(
-            _("{0} is already booked from {1} to {2} by {3}. Please choose a different time or a different {4}.").format(
-                who, fmt_time(c.start), fmt_time(c.end), booker, what
+            _("{0} is already booked from {1} to {2}{3} by {4}. Please choose a different time or a different {5}.").format(
+                who, fmt_time(c.start), fmt_time(c.end), free, booker, what
             ),
             title=_("Slot not available"),
         )
