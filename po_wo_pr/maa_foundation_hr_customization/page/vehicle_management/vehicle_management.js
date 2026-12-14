@@ -12,6 +12,7 @@ const LINE = "#e2e8f0", HOUR_LINE = "#94a3b8";    // soft lines, stronger on the
 const ROW_A = "#ffffff", ROW_B = "#f1f5f9";       // zebra rows
 const HOVER_BG = "#dbeafe";
 const MINE_BG = "#2563eb", OTHER_BG = "#ea580c";  // blue = yours, orange = others
+const WINDOW_BG = "repeating-linear-gradient(45deg,#dcfce7 0 6px,#f0fdf4 6px 12px)"; // free time inside a booking
 
 // one-time CSS for hover + sticky column
 if (!document.getElementById("vg-style")) {
@@ -75,11 +76,15 @@ class VehicleGrid {
   render({ vehicles, bookings }) {
     this.bookings = bookings;
     this.vehicle_names = Object.fromEntries(vehicles.map((v) => [v.name, v.model || v.name]));
+    this.default_drivers = Object.fromEntries(vehicles.map((v) => [v.name, v.custom_default_driver]));
     const e = frappe.utils.escape_html;
     const slots = [];
     for (let m = START_HOUR * 60; m < END_HOUR * 60; m += STEP) slots.push(m);
 
-    const covers = (b, m) => this.to_min(b.start) <= m && m < this.to_min(b.end);
+    // inside the booking's free window: the driver and vehicle can take another booking
+    const in_window = (b, m) => b.free_from && b.free_to &&
+      this.to_min(b.free_from) <= m && m < this.to_min(b.free_to);
+    const covers = (b, m) => this.to_min(b.start) <= m && m < this.to_min(b.end) && !in_window(b, m);
     const label = (h) => `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}`;
     const th = `background:${HEAD_BG};color:${HEAD_FG};text-align:center;font-size:13px;font-weight:600;padding:10px 0;border:1px solid ${HEAD_BG};border-left:1px solid #475569;`;
 
@@ -123,8 +128,10 @@ class VehicleGrid {
             </td>`;
           idx += span;
         } else {
-          html += `<td class="vg-free" data-vehicle="${v.name}" data-min="${m}"
-            style="background:${rowBg};cursor:pointer;height:${CELL_H}px;border:1px solid ${LINE};border-left:1px solid ${edge}"></td>`;
+          const win = rows.find((x) => in_window(x, m));
+          const title = win ? `title="${e(__("Free time in {0}'s booking", [win.driver_name || win.driver]))}"` : "";
+          html += `<td class="vg-free" data-vehicle="${v.name}" data-min="${m}" ${title}
+            style="background:${win ? WINDOW_BG : rowBg};cursor:pointer;height:${CELL_H}px;border:1px solid ${LINE};border-left:1px solid ${edge}"></td>`;
           idx++;
         }
       }
@@ -140,11 +147,16 @@ class VehicleGrid {
       fields: [
         { fieldname: "start", fieldtype: "Time", label: "Start", reqd: 1, default: this.min_to_time(min) },
         { fieldname: "end", fieldtype: "Time", label: "End", reqd: 1, default: this.min_to_time(min + STEP) },
-        { fieldname: "driver", fieldtype: "Link", options: "Driver", label: "Driver", reqd: 1 },
-        { fieldname: "project", fieldtype: "Link", options: "Maa Project", label: "Project" },
+        { fieldname: "free_from", fieldtype: "Time", label: "Free From",
+          description: __("Optional: driver is free in between, e.g. after drop-off") },
+        { fieldname: "free_to", fieldtype: "Time", label: "Free To", description: __("e.g. until pick-up") },
+        { fieldname: "driver", fieldtype: "Link", options: "Driver", label: "Driver", reqd: 1,
+          default: this.default_drivers[vehicle] },   // vehicle's default driver, still editable
+        { fieldname: "project", fieldtype: "Link", options: "Maa Project", label: "Project", reqd: 1 },
         { fieldname: "team", fieldtype: "Data", label: "Team" },
         { fieldname: "total_passengers", fieldtype: "Int", label: "Total Passengers" },
         { fieldname: "destination", fieldtype: "Data", label: "Destination" },
+        { fieldname: "source", fieldtype: "Data", label: "Source", default: "Maa Foundation" },
       ],
       primary_action_label: "Book",
       primary_action: (v) => {
@@ -154,17 +166,20 @@ class VehicleGrid {
           callback: (r) => {
             d.hide();
             this.load();
-            const { phone, message } = r.message;
-            if (phone) {
-              window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank");
-            } else {
-              frappe.show_alert({ message: __("Booked, but the driver has no phone number"), indicator: "orange" });
-            }
+            this.send_whatsapp(r.message);
           },
         });
       },
     });
     d.show();
+  }
+
+  send_whatsapp({ phone, message }) {   // open WhatsApp to the driver with the booking text
+    if (phone) {
+      window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, "_blank");
+    } else {
+      frappe.show_alert({ message: __("Saved, but the driver has no phone number"), indicator: "orange" });
+    }
   }
 
   edit_dialog(b) {
@@ -173,18 +188,21 @@ class VehicleGrid {
       fields: [
         { fieldname: "start", fieldtype: "Time", label: "Start", reqd: 1, default: b.start },
         { fieldname: "end", fieldtype: "Time", label: "End", reqd: 1, default: b.end },
+        { fieldname: "free_from", fieldtype: "Time", label: "Free From", default: b.free_from },
+        { fieldname: "free_to", fieldtype: "Time", label: "Free To", default: b.free_to },
         { fieldname: "driver", fieldtype: "Link", options: "Driver", label: "Driver", reqd: 1, default: b.driver },
-        { fieldname: "project", fieldtype: "Link", options: "Maa Project", label: "Project", default: b.project },
+        { fieldname: "project", fieldtype: "Link", options: "Maa Project", label: "Project", reqd: 1, default: b.project },
         { fieldname: "team", fieldtype: "Data", label: "Team", default: b.team },
         { fieldname: "total_passengers", fieldtype: "Int", label: "Total Passengers", default: b.total_passengers },
         { fieldname: "destination", fieldtype: "Data", label: "Destination", default: b.destination },
+        { fieldname: "source", fieldtype: "Data", label: "Source", default: b.source },
       ],
       primary_action_label: "Save",
       primary_action: (v) => {
         frappe.call({
           method: API + "edit_booking",
           args: { name: b.name, ...v },
-          callback: () => { d.hide(); this.load(); },
+          callback: (r) => { d.hide(); this.load(); this.send_whatsapp(r.message); },
         });
       },
     });
@@ -202,11 +220,13 @@ class VehicleGrid {
       `<p><b>Vehicle:</b> ${e(this.vehicle_names[b.vehicle] || b.vehicle)}<br>
           <b>Driver:</b> ${e(b.driver_name || b.driver)}<br>
           <b>Time:</b> ${b.start} - ${b.end}<br>
+          ${b.free_from ? `<b>Free:</b> ${b.free_from} - ${b.free_to}<br>` : ""}
           <b>Booked by:</b> ${e(b.employee_name || b.employee)}<br>
           <b>Project:</b> ${e(b.project_name || b.project || "-")}<br>
           <b>Team:</b> ${e(b.team || "-")}<br>
           <b>Passengers:</b> ${b.total_passengers || "-"}<br>
-          <b>Destination:</b>${b.destination || "-"}</p>`
+          <b>Destination:</b> ${e(b.destination || "-")}<br>
+          <b>Source:</b> ${e(b.source || "-")}</p>`
     );
 
     if (b.is_mine) {
@@ -215,7 +235,7 @@ class VehicleGrid {
           d.hide();                      // hide first, don't wait for server
           frappe.call({
             method: API + "delete_booking", args: { name },
-            callback: () => this.load(),
+            callback: (r) => { this.load(); this.send_whatsapp(r.message); },
           });
         });
       });

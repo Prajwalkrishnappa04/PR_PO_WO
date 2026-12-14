@@ -400,6 +400,7 @@ fixtures = [
             "Request for Quotation Item-schedule_date-default",
             "Purchase Order Item-discount_and_margin_section-hidden",
             "Supplier Quotation Item-discount_and_margin_section-hidden",
+            "Driver-main-show_title_field_in_link",
             ]]
         }
     },
@@ -443,7 +444,8 @@ fixtures = [
             "Supplier Quotation-custom_tab_compare",
             "Supplier Quotation-custom_compare",
             "Payment Request-custom_payment_category",
-            "Payment Entry-custom_payment_category"
+            "Payment Entry-custom_payment_category",
+            "Vehicle-custom_default_driver"
 
             ]
             ]

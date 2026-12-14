@@ -1,6 +1,8 @@
 import frappe
 from frappe import _
-from frappe.utils import get_time
+from frappe.utils import formatdate, get_time
+
+from po_wo_pr.maa_foundation_hr_customization.doctype.maa_driver_allocation.maa_driver_allocation import fmt_time
 
 
 def get_my_employee():
@@ -15,14 +17,14 @@ def get_day_data(date):
     vehicles = frappe.get_all(
         "Vehicle",
         filters={"location": "Vapi"},
-        fields=["name", "license_plate", "model"],
+        fields=["name", "license_plate", "model", "custom_default_driver"],
         order_by="license_plate",
     )
     bookings = frappe.get_all(
         "Maa Driver Allocation",
         filters={"allocation_date": date},
         fields=["name", "vehicle", "driver", "employee",
-                "start", "end", "team", "project", "total_passengers", "destination"],
+                "start", "end", "free_from", "free_to", "team", "project", "total_passengers", "destination", "source"],
     )
 
     my_emp = frappe.db.get_value("Employee", {"user_id": frappe.session.user}, "name")
@@ -46,12 +48,40 @@ def get_day_data(date):
         b["project_name"] = proj_names.get(b.project)
         b["start"] = get_time(b.start).strftime("%H:%M:%S")
         b["end"] = get_time(b.end).strftime("%H:%M:%S")
+        for f in ("free_from", "free_to"):
+            b[f] = get_time(b[f]).strftime("%H:%M:%S") if b[f] else None
     return {"vehicles": vehicles, "bookings": bookings}
 
 
+def whatsapp_payload(doc, heading):
+    """Driver's phone (with country code) and the WhatsApp text for this booking."""
+    veh = frappe.db.get_value("Vehicle", doc.vehicle, ["model", "license_plate"], as_dict=True) or frappe._dict()
+    phone = frappe.db.get_value("Driver", doc.driver, "cell_number") or ""
+    phone = "".join(c for c in phone if c.isdigit())
+    if len(phone) == 10:
+        phone = "91" + phone   # wa.me needs the country code
+    booked_by = frappe.db.get_value("Employee", doc.employee, "employee_name") or doc.employee
+
+    lines = [
+        f"*{heading}*",
+        f"Vehicle: {veh.model or doc.vehicle} ({veh.license_plate or '-'})",
+        f"Team: {doc.team or '-'}",
+        f"Date: {formatdate(doc.allocation_date)}",
+        f"Time: {fmt_time(doc.start)} - {fmt_time(doc.end)}",
+    ]
+    if doc.free_from and doc.free_to:
+        lines.append(f"Free: {fmt_time(doc.free_from)} - {fmt_time(doc.free_to)}")
+    lines += [
+        f"Destination: {doc.destination or '-'}",
+        f"Booked by: {booked_by}",
+    ]
+    message = "\n".join(lines)
+    return {"name": doc.name, "phone": phone, "message": message}
+
+
 @frappe.whitelist()
-def book(vehicle, driver, allocation_date, start, end,
-         team=None, project=None, total_passengers=None, destination=None):
+def book(vehicle, driver, allocation_date, start, end, project,
+         free_from=None, free_to=None, team=None, total_passengers=None, destination=None, source=None):
     doc = frappe.get_doc({
         "doctype": "Maa Driver Allocation",
         "employee": get_my_employee(),
@@ -60,26 +90,16 @@ def book(vehicle, driver, allocation_date, start, end,
         "allocation_date": allocation_date,
         "start": start,
         "end": end,
+        "free_from": free_from or None,
+        "free_to": free_to or None,
         "team": team,
         "project": project,
         "total_passengers": total_passengers,
-        "destination": destination
+        "destination": destination,
+        "source": source or "Maa Foundation",
     })
     doc.insert()
-    veh = frappe.db.get_value("Vehicle", vehicle, ["model", "license_plate"], as_dict=True)
-    phone = frappe.db.get_value("Driver", driver, "cell_number") or ""
-    phone = "".join(c for c in phone if c.isdigit())
-    if len(phone) == 10:
-        phone = "91" + phone   # wa.me needs the country code
-
-    message = (
-        f"Vehicle: {veh.model} ({veh.license_plate})\n"
-        f"Team: {team}\n"
-        f"Date: {allocation_date}\n"
-        f"Time: {start} - {end}\n"
-        f"Destination: {destination or '-'}"
-    )
-    return {"name": doc.name, "phone": phone, "message": message}
+    return whatsapp_payload(doc, "New Booking")
 
 
 @frappe.whitelist()
@@ -87,7 +107,9 @@ def delete_booking(name):
     doc = frappe.get_doc("Maa Driver Allocation", name)
     if doc.employee != get_my_employee():
         frappe.throw(_("Only the creator can delete this booking"))
+    payload = whatsapp_payload(doc, "Booking Cancelled")   # build before the record is gone
     frappe.delete_doc("Maa Driver Allocation", name, ignore_permissions=True)
+    return payload
 
 
 @frappe.whitelist()
@@ -103,16 +125,21 @@ def transfer(name, new_employee):
 
 
 @frappe.whitelist()
-def edit_booking(name, start, end, driver, team=None, project=None, total_passengers=None, destination=None):
+def edit_booking(name, start, end, driver, project, free_from=None, free_to=None, team=None, total_passengers=None,
+                 destination=None, source=None):
     doc = frappe.get_doc("Maa Driver Allocation", name)
     if doc.employee != get_my_employee():
         frappe.throw(_("Only the creator can edit this booking"))
     doc.start = start
     doc.end = end
+    doc.free_from = free_from or None
+    doc.free_to = free_to or None
     doc.driver = driver
     doc.team = team
     doc.project = project
     doc.total_passengers = total_passengers
     doc.destination = destination
+    doc.source = source
     doc.flags.ignore_permissions = True
     doc.save()  # runs validate() -> overlap check
+    return whatsapp_payload(doc, "Booking Updated")
