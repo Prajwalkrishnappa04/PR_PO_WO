@@ -13,7 +13,6 @@ def execute(filters=None):
             d.district,
             pi.maa_code AS student_id,
             stu.maa_code AS maa_code,
-            pi.udaan_maa_code,
             pi.sender,
             p.project_name as project,
             ci.document_name
@@ -59,7 +58,6 @@ def execute(filters=None):
                     "district": row["district"],
                     "student_id": row["student_id"],
                     "maa_code": row["maa_code"],
-                    "udaan_maa_code": row["udaan_maa_code"],
                     "sender": row["sender"],
                     "project": row["project"],
                     "document_names": []
@@ -114,13 +112,6 @@ def execute(filters=None):
             "width": 100
         },
         {
-            "label": "Udaan Maa Code",
-            "fieldname": "udaan_maa_code",
-            "fieldtype": "Link",
-            "options": "Udaan Student",
-            "width": 100
-        },
-        {
             "label": "Project",
             "fieldname": "project",
             "fieldtype": "Data",
@@ -152,7 +143,6 @@ def execute(filters=None):
             "taluka": row["taluka"],
             "district": row["district"],
             "maa_code": row["maa_code"] or row["student_id"],
-            "udaan_maa_code": row["udaan_maa_code"],
             "sender": row["sender"],
             "project": row["project"],
             "pending_doc_str": pending_doc,
@@ -160,7 +150,6 @@ def execute(filters=None):
         })
 
     total_pending = len(rows)
-    total_udaan = len([r for r in rows if r["project"] == "Udaan"])
     total_vidhya = len([r for r in rows if r["project"] == "Vidhya"])
 
     report_summary = [
@@ -168,11 +157,6 @@ def execute(filters=None):
             "value": total_pending,
             "label": "Total Pending",
             "indicator": "orange"
-        },
-        {
-            "value": total_udaan,
-            "label": "Total Udaan",
-            "indicator": "blue"
         },
         {
             "value": total_vidhya,

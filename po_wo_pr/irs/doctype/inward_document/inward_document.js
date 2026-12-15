@@ -377,28 +377,6 @@
 //         );
 //     },
 
-//     udaan_maa_code(frm) {
-//         if (!frm.doc.udaan_maa_code) return;
-
-//         frappe.db.get_value("Udaan Student", frm.doc.udaan_maa_code,
-//             ["student_name", "townvillage", "application_receive_date", "phone_no", "maa_code"],  // ✅ use actual fieldname
-//             (r) => {
-//                 if (!r) return;
-//                 frm.set_value("sender", r.student_name || "");
-//                 frm.set_value("place", r.townvillage || "");
-//                 if (!frm.doc.date) {
-//                     frm.set_value("date", r.application_receive_date || frappe.datetime.get_today());
-//                 }
-//                 frm.set_value("mob_no", r.phone_no || "");
-
-//                 const mc = (r.maa_code || "").toUpperCase();
-//                 if (mc.startsWith("MFBH") || mc.startsWith("MFVA")) {
-//                     set_vidhya_project(frm);
-//                 }
-//             }
-//         );
-//     },
-
 //     application_status(frm) {
 //         frm.refresh();
 //     },
@@ -789,7 +767,7 @@ function toggle_document_records(frm) {
         if (r && r.project_name) {
             let p_name = r.project_name.trim();
 
-            if (p_name === "Udaan" || p_name === "Vidhya" || p_name === "Vidhaya") {
+            if (p_name === "Vidhya" || p_name === "Vidhaya") {
                 frm.toggle_display('document_records', true);
             } else {
                 frm.toggle_display('document_records', false);
@@ -919,28 +897,6 @@ frappe.ui.form.on("Inward Document", {
         if (!frm.doc.maa_code) return;
 
         frappe.db.get_value("Student", frm.doc.maa_code,
-            ["student_name", "townvillage", "application_receive_date", "phone_no", "maa_code"],
-            (r) => {
-                if (!r) return;
-                frm.set_value("sender", r.student_name || "");
-                frm.set_value("place", r.townvillage || "");
-                if (!frm.doc.date) {
-                    frm.set_value("date", r.application_receive_date || frappe.datetime.get_today());
-                }
-                frm.set_value("mob_no", r.phone_no || "");
-
-                const mc = (r.maa_code || "").toUpperCase();
-                if (mc.startsWith("MFBH") || mc.startsWith("MFVA")) {
-                    set_vidhya_project(frm);
-                }
-            }
-        );
-    },
-
-    udaan_maa_code(frm) {
-        if (!frm.doc.udaan_maa_code) return;
-
-        frappe.db.get_value("Udaan Student", frm.doc.udaan_maa_code,
             ["student_name", "townvillage", "application_receive_date", "phone_no", "maa_code"],
             (r) => {
                 if (!r) return;

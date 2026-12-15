@@ -101,7 +101,7 @@
   {
    "fieldname": "maaudaan_code",
    "fieldtype": "Data",
-   "label": "Maa/Udaan Code"
+   "label": "Maa Code"
   },
   {
    "fieldname": "remark",

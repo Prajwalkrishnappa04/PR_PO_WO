@@ -12,7 +12,6 @@
   "inward",
   "maa_code",
   "student_name",
-  "udaan_code",
   "column_break_rknx",
   "place",
   "taluka",
@@ -263,13 +262,6 @@
    "print_hide": 1,
    "read_only": 1,
    "search_index": 1
-  },
-  {
-   "fieldname": "udaan_code",
-   "fieldtype": "Link",
-   "in_list_view": 1,
-   "label": "Udaan Code",
-   "options": "Udaan Student"
   },
   {
    "fieldname": "section_break_xqwz",

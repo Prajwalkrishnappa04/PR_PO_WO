@@ -92,15 +92,12 @@ def get_project_by_name(project_name):
 
 
 @frappe.whitelist()
-def get_latest_application_receive_date(maa_code, udaan=0):
+def get_latest_application_receive_date(maa_code):
 	"""Return the Received Date of the given student's most recently created Inward Document.
 
 	application_receive_date in Academic Entry is filled from this date. `received_date`
 	is used as the date, not Posting Date — when the application actually arrived is the
 	correct meaning, whereas Posting Date only shows when the entry was made.
-
-	If `udaan` is truthy it looks at the Udaan Student `udaan_maa_code` field, otherwise
-	the regular Student `maa_code`. They are two separate Link fields, so the key differs.
 
 	Sorting is on `creation` — that is set by the system and cannot be changed by the
 	user, so the answer to "which entry was made last" stays reliable.
@@ -112,13 +109,10 @@ def get_latest_application_receive_date(maa_code, udaan=0):
 	if not maa_code:
 		return None
 
-	# cint() so that a string like "0" is also correctly treated as False — arguments
-	# come through frappe.call as strings.
-	link_field = "udaan_maa_code" if frappe.utils.cint(udaan) else "maa_code"
 
 	rows = frappe.get_all(
 		"Inward Document",
-		filters={link_field: maa_code, "docstatus": ["<", 2]},
+		filters={"maa_code": maa_code, "docstatus": ["<", 2]},
 		fields=["received_date"],
 		order_by="creation desc",
 		limit=1,
@@ -126,18 +120,16 @@ def get_latest_application_receive_date(maa_code, udaan=0):
 	return rows[0].received_date if rows else None
 
 @frappe.whitelist()
-def get_latest_medium(maa_code, udaan=0):
+def get_latest_medium(maa_code):
     """Return medium from the latest Inward Document for the student."""
 
     if not maa_code:
         return None
 
-    link_field = "udaan_maa_code" if frappe.utils.cint(udaan) else "maa_code"
-
     rows = frappe.get_all(
         "Inward Document",
         filters={
-            link_field: maa_code,
+            "maa_code": maa_code,
             "docstatus": ["<", 2]
         },
         fields=["medium"],
