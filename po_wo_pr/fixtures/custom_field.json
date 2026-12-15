@@ -1,5 +1,14 @@
 [
  {
+  "doctype": "Custom Field",
+  "dt": "Bank",
+  "fieldname": "custom_ifsc_prefix",
+  "fieldtype": "Data",
+  "insert_after": "bank_name",
+  "label": "IFSC Prefix",
+  "name": "Bank-custom_ifsc_prefix"
+ },
+ {
   "allow_in_quick_entry": 0,
   "allow_on_submit": 0,
   "bold": 0,
