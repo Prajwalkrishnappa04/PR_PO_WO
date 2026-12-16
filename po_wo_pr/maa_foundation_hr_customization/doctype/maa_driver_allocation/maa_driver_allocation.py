@@ -1,12 +1,13 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_time, getdate, nowdate, today, add_days
-from datetime import time
+from frappe.utils import get_time, getdate, now_datetime, today, add_days
+from datetime import datetime, time, timedelta
 
 
 OPEN_TIME = time(6, 0)
 CLOSE_TIME = time(21, 0)
+START_GRACE = timedelta(minutes=30)   # a new booking may start up to 30 min ago (the current half hour)
 
 def fmt_time(t):
     return get_time(t).strftime("%I:%M %p").lstrip("0")   # 06:00:00 -> 6:00 AM
@@ -19,12 +20,23 @@ def free_window(b):
     return None
 
 
+def moment(b, t):
+    """Date and time of a booking as one datetime, e.g. its start or end."""
+    return datetime.combine(getdate(b.allocation_date), get_time(t))
+
+
 def fits_in_free_window(inner, outer):
     """True if booking `inner` lies completely inside the free window of booking `outer`."""
     win = free_window(outer)
     return bool(win) and win[0] <= get_time(inner.start) and get_time(inner.end) <= win[1]
 
 class MaaDriverAllocation(Document):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Frappe fills every empty Time field with the current time on insert.
+        # The free time is optional, so it must stay empty unless the user sets it.
+        self.dont_update_if_missing = self.dont_update_if_missing + ["free_from", "free_to"]
+
     def validate(self):
         self.check_not_past()
         self.check_times()
@@ -61,20 +73,21 @@ class MaaDriverAllocation(Document):
             frappe.throw(_("Bookings are allowed only for the next 3 days, including today"))
 
     def check_not_past(self):
-        today = getdate(nowdate())
+        now = now_datetime()
 
-        if self.is_new():
-            if getdate(self.allocation_date) < today:
-                frappe.throw(_("Cannot book on a past date"))
-            return
+        if not self.is_new():
+            old = self.get_doc_before_save()   # the saved version, not the edited one
+            if old and moment(old, old.end) <= now:
+                frappe.throw(_("This booking has already ended and cannot be modified"))
+            if old and get_time(old.start) == get_time(self.start) and getdate(old.allocation_date) == getdate(self.allocation_date):
+                return   # start unchanged: an ongoing trip can still be extended or edited
 
-        old = self.get_doc_before_save()   # the saved version, not the edited one
-        if old and getdate(old.allocation_date) < today:
-            frappe.throw(_("Past bookings cannot be modified"))
+        if moment(self, self.start) < now - START_GRACE:
+            frappe.throw(_("Cannot book a time that has already passed"))
 
     def on_trash(self):
-        if getdate(self.allocation_date) < getdate(nowdate()):
-            frappe.throw(_("Past bookings cannot be deleted"))
+        if moment(self, self.end) <= now_datetime():
+            frappe.throw(_("This booking has already ended and cannot be deleted"))
 
     def check_overlap(self, field):
         value = self.get(field)

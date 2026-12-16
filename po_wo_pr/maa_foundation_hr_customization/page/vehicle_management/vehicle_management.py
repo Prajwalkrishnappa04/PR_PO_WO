@@ -124,12 +124,23 @@ def transfer(name, new_employee):
     doc.save()
 
 
+# fields that appear in the WhatsApp message; an edit that changes none of them sends nothing
+MESSAGE_FIELDS = ("start", "end", "free_from", "free_to", "driver", "team", "destination")
+
+
+def _norm(field, value):
+    if field in ("start", "end", "free_from", "free_to"):
+        return get_time(value).strftime("%H:%M") if value else None
+    return value or None
+
+
 @frappe.whitelist()
 def edit_booking(name, start, end, driver, project, free_from=None, free_to=None, team=None, total_passengers=None,
                  destination=None, source=None):
     doc = frappe.get_doc("Maa Driver Allocation", name)
     if doc.employee != get_my_employee():
         frappe.throw(_("Only the creator can edit this booking"))
+    old = frappe._dict(doc.as_dict())   # snapshot, for the old driver's message
     doc.start = start
     doc.end = end
     doc.free_from = free_from or None
@@ -142,4 +153,12 @@ def edit_booking(name, start, end, driver, project, free_from=None, free_to=None
     doc.source = source
     doc.flags.ignore_permissions = True
     doc.save()  # runs validate() -> overlap check
-    return whatsapp_payload(doc, "Booking Updated")
+
+    messages = []
+    if old.driver != doc.driver:
+        # the old driver must know the trip is no longer theirs; for the new driver it is a new trip
+        messages.append(whatsapp_payload(old, "Booking Cancelled (assigned to another driver)"))
+        messages.append(whatsapp_payload(doc, "New Booking"))
+    elif any(_norm(f, old.get(f)) != _norm(f, doc.get(f)) for f in MESSAGE_FIELDS):
+        messages.append(whatsapp_payload(doc, "Booking Updated"))
+    return {"name": doc.name, "messages": messages}
