@@ -1,5 +1,63 @@
 [
  {
+  "doctype": "Workflow",
+  "name": "Maa Foundation Leave Approval",
+  "workflow_name": "Maa Foundation Leave Approval",
+  "document_type": "Leave Application",
+  "workflow_state_field": "workflow_state",
+  "is_active": 1,
+  "send_email_alert": 0,
+  "states": [
+   {"state": "Draft", "allow_edit": "Employee", "doc_status": "0", "update_field": "status", "update_value": "Open", "send_email": 0},
+   {"state": "Pending Manager Approval", "allow_edit": "Manager", "doc_status": "0", "update_field": "status", "update_value": "Open", "send_email": 0},
+   {"state": "Pending Maa Foundation Manager Approval", "allow_edit": "Maa Foundation Manager", "doc_status": "0", "update_field": "status", "update_value": "Open", "send_email": 0},
+   {"state": "Pending CEO Approval", "allow_edit": "Maa Foundation - CEO", "doc_status": "0", "update_field": "status", "update_value": "Open", "send_email": 0},
+   {"state": "Approved", "allow_edit": "HR Manager", "doc_status": "1", "update_field": "status", "update_value": "Approved", "send_email": 0},
+   {"state": "Rejected", "allow_edit": "HR Manager", "doc_status": "1", "update_field": "status", "update_value": "Rejected", "send_email": 0}
+  ],
+  "transitions": [
+   {
+    "state": "Draft", "action": "Apply for Leave", "allowed": "Employee", "allow_self_approval": 1,
+    "condition": "doc.custom_leave_approval_state == 'Pending Manager Approval' and doc.owner == frappe.session.user",
+    "next_state": "Pending Manager Approval"
+   },
+   {
+    "state": "Draft", "action": "Apply for Leave", "allowed": "Employee", "allow_self_approval": 1,
+    "condition": "doc.custom_leave_approval_state == 'Pending Maa Foundation Manager Approval' and doc.owner == frappe.session.user",
+    "next_state": "Pending Maa Foundation Manager Approval"
+   },
+   {
+    "state": "Draft", "action": "Apply for Leave", "allowed": "Employee", "allow_self_approval": 1,
+    "condition": "doc.custom_leave_approval_state == 'Pending CEO Approval' and doc.owner == frappe.session.user",
+    "next_state": "Pending CEO Approval"
+   },
+   {
+    "state": "Pending Manager Approval", "action": "Approve", "allowed": "Manager", "allow_self_approval": 0,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Approved"
+   },
+   {
+    "state": "Pending Manager Approval", "action": "Reject", "allowed": "Manager", "allow_self_approval": 0,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Rejected"
+   },
+   {
+    "state": "Pending Maa Foundation Manager Approval", "action": "Approve", "allowed": "Maa Foundation Manager", "allow_self_approval": 0,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Approved"
+   },
+   {
+    "state": "Pending Maa Foundation Manager Approval", "action": "Reject", "allowed": "Maa Foundation Manager", "allow_self_approval": 0,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Rejected"
+   },
+   {
+    "state": "Pending CEO Approval", "action": "Approve", "allowed": "Maa Foundation - CEO", "allow_self_approval": 1,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Approved"
+   },
+   {
+    "state": "Pending CEO Approval", "action": "Reject", "allowed": "Maa Foundation - CEO", "allow_self_approval": 1,
+    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Rejected"
+   }
+  ]
+ },
+ {
   "docstatus": 0,
   "doctype": "Workflow",
   "document_type": "Supplier Quotation",

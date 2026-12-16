@@ -1,0 +1,5 @@
+[
+ {"doctype": "Role", "name": "Manager", "role_name": "Manager", "desk_access": 1, "is_custom": 1},
+ {"doctype": "Role", "name": "Maa Foundation Manager", "role_name": "Maa Foundation Manager", "desk_access": 1, "is_custom": 1},
+ {"doctype": "Role", "name": "Maa Foundation - CEO", "role_name": "Maa Foundation - CEO", "desk_access": 1, "is_custom": 1}
+]

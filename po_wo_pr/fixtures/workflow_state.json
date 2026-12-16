@@ -1,4 +1,8 @@
 [
+ {"doctype": "Workflow State", "name": "Draft", "workflow_state_name": "Draft"},
+ {"doctype": "Workflow State", "name": "Pending Manager Approval", "workflow_state_name": "Pending Manager Approval", "style": "Warning"},
+ {"doctype": "Workflow State", "name": "Pending Maa Foundation Manager Approval", "workflow_state_name": "Pending Maa Foundation Manager Approval", "style": "Warning"},
+ {"doctype": "Workflow State", "name": "Pending CEO Approval", "workflow_state_name": "Pending CEO Approval", "style": "Warning"},
  {
   "docstatus": 0,
   "doctype": "Workflow State",

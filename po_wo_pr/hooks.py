@@ -355,6 +355,14 @@ override_doctype_dashboards = {
 # --------------------
 fixtures = [
     {
+        "dt": "Role",
+        "filters": [["name", "in", ["Manager", "Maa Foundation Manager", "Maa Foundation - CEO"]]],
+    },
+    {
+        "dt": "Email Template",
+        "filters": [["name", "in", ["Maa Foundation Leave Approval Request", "Maa Foundation Leave Decision"]]],
+    },
+    {
         "doctype": "Property Setter",
         "filters": {
             "name":["in",[
@@ -420,6 +428,8 @@ fixtures = [
         "dt": "Custom Field",
         "filters": [
             ["name", "in", [
+                "Leave Application-custom_rejection_reason",
+                "Leave Application-custom_leave_approval_state",
                 "Item-custom_project",
                 "Employee-custom_bank",
                 "Bank-custom_ifsc_prefix",
@@ -492,17 +502,21 @@ fixtures = [
             "Purchase Order Approval",
             "Material request WF",
             "Gate Pass Approval",
+            "Maa Foundation Leave Approval",
         ]]]
     },
 
-    # states/actions the purchase workflows depend on (not shipped by Frappe)
+    # Custom workflow states and actions used by the app
     {
         "dt": "Workflow State",
-        "filters": [["name", "in", ["Pending Approval", "Pending Project Manager Approval", "Pending HR Approval"]]]
+        "filters": [["name", "in", [
+            "Draft", "Pending Approval", "Pending Project Manager Approval", "Pending HR Approval",
+            "Pending Manager Approval", "Pending Maa Foundation Manager Approval", "Pending CEO Approval",
+        ]]],
     },
     {
         "dt": "Workflow Action Master",
-        "filters": [["name", "in", ["Send for Approval"]]]
+        "filters": [["name", "in", ["Send for Approval", "Apply for Leave"]]]
     },
     {
         "dt": "Custom HTML Block",

@@ -19,3 +19,4 @@ po_wo_pr.patches.add_mrn_quantity_fields #2026-12-03 --015
 po_wo_pr.patches.create_relation_masters #2026-12-08 --016
 po_wo_pr.patches.fix_outward_email_template_remarks #2026-12-10 --017
 po_wo_pr.patches.remove_legacy_udaan_workspace #2026-12-15 --018
+po_wo_pr.patches.retire_legacy_leave_workflow #2026-12-16 --019
