@@ -48,6 +48,7 @@ frappe.ui.form.on("Request for Quotation", {
     },
 
     refresh(frm) {
+        frm.toolbar?.print_icon?.find("svg").css("--icon-stroke", "var(--blue-500)");
         set_email_template_mandatory(frm);
 
         if (!frm.doc.name) return;
