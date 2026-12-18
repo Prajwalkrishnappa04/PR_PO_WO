@@ -48,8 +48,8 @@ frappe.ui.form.on("Request for Quotation", {
     },
 
     refresh(frm) {
-        frm.toolbar?.print_icon?.find("svg").css("--icon-stroke", "var(--blue-500)");
         set_email_template_mandatory(frm);
+        setup_supplier_print_button(frm);
 
         if (!frm.doc.name) return;
 
@@ -140,27 +140,80 @@ frappe.ui.form.on("Request for Quotation Supplier", {
     },
 
     custom_print(frm, cdt, cdn) {
-        const row = locals[cdt][cdn];
-        if (!frm.doc.name || !row.supplier) return;
-
-        const url = frappe.urllib.get_full_url(
-            "/printview?" +
-            new URLSearchParams({
-                doctype: frm.doc.doctype,
-                name: frm.doc.name,
-                format: "MF RFQ P.Format",
-                supplier: row.supplier,
-                letterhead: frm.doc.letter_head || "",
-                no_letterhead: frm.doc.letter_head ? 0 : 1
-            }).toString()
-        );
-        const print_window = window.open(url, "_blank");
-
-        if (!print_window) {
-            frappe.msgprint(__("Please enable pop-ups"));
-        }
+        open_supplier_print(frm, locals[cdt][cdn]);
     }
 });
+
+const RFQ_SUPPLIER_DT = "Request for Quotation Supplier";
+function open_supplier_print(frm, row) {
+    if (frm.is_new()) {
+        frappe.msgprint(__("Please save the document before printing."));
+        return;
+    }
+    if (!frm.doc.name || !row || !row.supplier) return;
+
+    const url = frappe.urllib.get_full_url(
+        "/printview?" +
+        new URLSearchParams({
+            doctype: frm.doc.doctype,
+            name: frm.doc.name,
+            format: "MF RFQ P.Format",
+            supplier: row.supplier,
+            letterhead: frm.doc.letter_head || "",
+            no_letterhead: frm.doc.letter_head ? 0 : 1
+        }).toString()
+    );
+    const print_window = window.open(url, "_blank");
+
+    if (!print_window) {
+        frappe.msgprint(__("Please enable pop-ups"));
+    }
+}
+
+// Frappe renders Button fields only in the editable row; in static rows
+// (after save / submit) the cell is empty. Format it as a real button.
+function supplier_print_formatter() {
+    return `<button type="button" class="btn btn-xs btn-default rfq-supplier-print">${__("Print")}</button>`;
+}
+
+function setup_supplier_print_button(frm) {
+    const grid = frm.fields_dict.suppliers && frm.fields_dict.suppliers.grid;
+    if (!grid) return;
+
+    // every docfield object the grid may format from: the doctype meta,
+    // the grid's own copy, and the per-row copies
+    const dfs = [
+        (frappe.meta.docfield_map[RFQ_SUPPLIER_DT] || {}).custom_print,
+        grid.get_docfield("custom_print"),
+        (grid.docfields || []).find(df => df.fieldname === "custom_print"),
+        ...(grid.grid_rows || []).map(gr =>
+            (gr.docfields || []).find(df => df.fieldname === "custom_print")
+        )
+    ];
+    let changed = false;
+    new Set(dfs.filter(Boolean)).forEach(df => {
+        if (df.formatter !== supplier_print_formatter) {
+            df.formatter = supplier_print_formatter;
+            changed = true;
+        }
+    });
+    if (changed) grid.refresh();
+
+    if (grid._rfq_print_bound) return;
+    grid._rfq_print_bound = true;
+
+    // capture phase: runs before the column's click handler that would
+    // switch the row into edit mode
+    grid.wrapper[0].addEventListener("click", event => {
+        const btn = event.target.closest(".rfq-supplier-print");
+        if (!btn) return;
+        event.preventDefault();
+        event.stopPropagation();
+
+        const docname = btn.closest(".grid-row").getAttribute("data-name");
+        open_supplier_print(frm, locals[RFQ_SUPPLIER_DT][docname]);
+    }, true);
+}
 
 function set_email_template_mandatory(frm) {
     const email_template_required = (frm.doc.suppliers || []).some(row => cint(row.send_email));
