@@ -8,6 +8,13 @@
  },
  {
   "doctype": "Email Template",
+  "name": "Maa Foundation Leave Forwarded",
+  "subject": "Leave forwarded for your approval – {{ employee_name }} ({{ name }})",
+  "use_html": 1,
+  "response_html": "<p>{{ employee_name | e }}'s request for {{ total_leave_days }} day(s) of {{ leave_type | e }} from {{ from_date }} to {{ to_date }} was reviewed and forwarded for your approval by their Manager.</p><p>Reason: {{ (description or '') | e }}</p><p><a href=\"{{ application_url | e }}\">Review leave application</a></p>"
+ },
+ {
+  "doctype": "Email Template",
   "name": "Maa Foundation Leave Decision",
   "subject": "Leave application {{ status }} – {{ name }}",
   "use_html": 1,

@@ -33,7 +33,11 @@
    },
    {
     "state": "Pending Manager Approval", "action": "Approve", "allowed": "Manager", "allow_self_approval": 0,
-    "condition": "doc.leave_approver == frappe.session.user", "next_state": "Approved"
+    "condition": "doc.leave_approver == frappe.session.user and doc.total_leave_days <= 2", "next_state": "Approved"
+   },
+   {
+    "state": "Pending Manager Approval", "action": "Forward for Approval", "allowed": "Manager", "allow_self_approval": 0,
+    "condition": "doc.leave_approver == frappe.session.user and doc.total_leave_days > 2", "next_state": "Pending Maa Foundation Manager Approval"
    },
    {
     "state": "Pending Manager Approval", "action": "Reject", "allowed": "Manager", "allow_self_approval": 0,

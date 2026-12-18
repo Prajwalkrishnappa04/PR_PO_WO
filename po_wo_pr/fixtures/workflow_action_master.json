@@ -1,5 +1,6 @@
 [
  {"doctype": "Workflow Action Master", "name": "Apply for Leave", "workflow_action_name": "Apply for Leave"},
+ {"doctype": "Workflow Action Master", "name": "Forward for Approval", "workflow_action_name": "Forward for Approval"},
  {
   "docstatus": 0,
   "doctype": "Workflow Action Master",

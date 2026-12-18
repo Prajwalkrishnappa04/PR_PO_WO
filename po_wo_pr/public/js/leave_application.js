@@ -95,7 +95,7 @@ if (frappe.workflow.workflows["Leave Application"]?.name === "Maa Foundation Lea
             && doc.employee === employee && doc.total_leave_days === total_leave_days;
         frappe.call({
             method: "po_wo_pr.overrides.leave_application.get_leave_approval_details",
-            args: { employee, total_leave_days },
+            args: { employee },
             callback({ message }) {
                 if (current()) frm.set_value("leave_approver", message.leave_approver);
             },

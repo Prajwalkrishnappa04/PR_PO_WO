@@ -27,6 +27,7 @@ app_license = "mit"
 # include js, css files in header of desk.html
 # app_include_css = "/assets/po_wo_pr/css/po_wo_pr.css"
 # app_include_js = "/assets/po_wo_pr/js/attendance_calendar_custom.js"
+app_include_js = "/assets/po_wo_pr/js/leave_workflow_notice.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/po_wo_pr/css/po_wo_pr.css"
@@ -360,7 +361,9 @@ fixtures = [
     },
     {
         "dt": "Email Template",
-        "filters": [["name", "in", ["Maa Foundation Leave Approval Request", "Maa Foundation Leave Decision"]]],
+        "filters": [["name", "in", [
+            "Maa Foundation Leave Approval Request", "Maa Foundation Leave Forwarded", "Maa Foundation Leave Decision",
+        ]]],
     },
     {
         "doctype": "Property Setter",
@@ -430,6 +433,7 @@ fixtures = [
             ["name", "in", [
                 "Leave Application-custom_rejection_reason",
                 "Leave Application-custom_leave_approval_state",
+                "Leave Application-custom_cc_user",
                 "Item-custom_project",
                 "Employee-custom_bank",
                 "Bank-custom_ifsc_prefix",
@@ -516,7 +520,7 @@ fixtures = [
     },
     {
         "dt": "Workflow Action Master",
-        "filters": [["name", "in", ["Send for Approval", "Apply for Leave"]]]
+        "filters": [["name", "in", ["Send for Approval", "Apply for Leave", "Forward for Approval"]]]
     },
     {
         "dt": "Custom HTML Block",
