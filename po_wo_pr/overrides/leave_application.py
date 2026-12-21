@@ -44,7 +44,8 @@ def _approval_details(employee):
         return applicant, PENDING[CEO], role
 
     expected = {"Employee": MANAGER, MANAGER: FOUNDATION, FOUNDATION: CEO}[role]
-    if approver == applicant or _role(approver) != expected:
+    # The approver only needs to hold the expected role; a user may hold several approval roles.
+    if approver == applicant or not _has_active_role(approver, expected):
         frappe.throw(_("Set an active {0} as Leave Approver for {1}.").format(expected, employee))
     return approver, PENDING[expected], role
 
@@ -148,8 +149,10 @@ class CustomLeaveApplication(LeaveApplication):
             )
             frappe.throw(message, frappe.PermissionError)
         applicant = frappe.db.get_value("Employee", previous.employee, "user_id")
-        role = _role(frappe.session.user)
-        if PENDING.get(role) != previous.workflow_state or (applicant == frappe.session.user and role != CEO):
+        required = next(role for role, pending in PENDING.items() if pending == previous.workflow_state)
+        if not _has_active_role(frappe.session.user, required) or (
+            applicant == frappe.session.user and required != CEO
+        ):
             frappe.throw(_("Invalid Leave Approver for this application."), frappe.PermissionError)
 
         locked = [
