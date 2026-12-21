@@ -329,6 +329,7 @@ frappe.ui.form.on("Purchase Order", {
     },
 
     refresh(frm) {
+        frm.toggle_display("column_break5", false);
         toggle_print_format_field(frm);
         refresh_all_stock_balances(frm);
         toggle_no_of_service_field(frm);

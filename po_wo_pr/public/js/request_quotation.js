@@ -48,6 +48,7 @@ frappe.ui.form.on("Request for Quotation", {
     },
 
     refresh(frm) {
+        frm.toggle_display("printing_settings", false);
         set_email_template_mandatory(frm);
         setup_supplier_print_button(frm);
 
@@ -201,6 +202,17 @@ function setup_supplier_print_button(frm) {
 
     if (grid._rfq_print_bound) return;
     grid._rfq_print_bound = true;
+    grid.wrapper.addClass("rfq-suppliers").append(`
+        <style>
+            .rfq-suppliers .grid-static-col[data-fieldname="custom_print"] button {
+                background-color: var(--blue-700);
+                color: white;
+            }
+            .rfq-suppliers .grid-static-col[data-fieldname="custom_print"] button:hover {
+                background-color: var(--blue-800);
+            }
+        </style>
+    `);
 
     // capture phase: runs before the column's click handler that would
     // switch the row into edit mode

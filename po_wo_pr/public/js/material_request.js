@@ -1,5 +1,6 @@
 frappe.ui.form.on("Material Request", {
     refresh(frm) {
+        frm.toggle_display("printing_details", false);
         update_all_stock_balances(frm);
         update_contact_numbers(frm);
 

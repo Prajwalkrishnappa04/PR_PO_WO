@@ -71,6 +71,7 @@ frappe.ui.form.on("Supplier Quotation", {
         }
     },
     refresh(frm) {
+        frm.toggle_display("printing_settings", false);
         hide_supplier_quotation_item_gst_fields(frm);
         frm.remove_custom_button("Quotation", "Create");
 

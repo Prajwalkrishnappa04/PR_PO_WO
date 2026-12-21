@@ -39,6 +39,7 @@ frappe.ui.form.on("Purchase Receipt", {
     },
 
     refresh(frm) {
+        frm.toggle_display("printing_settings", false);
         set_transport_section_width(frm);
         schedule_submitted_create_buttons(frm);
         bind_modal_autoexpand();

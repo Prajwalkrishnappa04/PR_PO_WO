@@ -33,6 +33,7 @@ frappe.ui.form.on("Purchase Invoice", {
     },
 
     refresh(frm) {
+        frm.toggle_display("printing_settings", false);
         refresh_all_stock_balances(frm);
     },
 
