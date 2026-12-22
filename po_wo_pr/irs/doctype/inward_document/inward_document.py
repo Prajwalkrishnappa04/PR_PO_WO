@@ -128,10 +128,8 @@ def get_latest_medium(maa_code):
 
     rows = frappe.get_all(
         "Inward Document",
-        filters={
-            "maa_code": maa_code,
-            "docstatus": ["<", 2]
-        },
+        filters={"docstatus": ["<", 2]},
+        or_filters={"maa_code": maa_code, "student_entry": maa_code},
         fields=["medium"],
         order_by="creation desc",
         limit=1,
