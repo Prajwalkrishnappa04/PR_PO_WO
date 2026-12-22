@@ -31,6 +31,9 @@ def get_day_data(date):
     driver_names = {d.name: d.full_name for d in
                     frappe.get_all("Driver", fields=["name", "full_name"])}
 
+    for v in vehicles:
+        v["default_driver_name"] = driver_names.get(v.custom_default_driver)
+
     emp_ids = list({b.employee for b in bookings if b.employee})
     emp_names = {e.name: e.employee_name for e in frappe.get_all(
         "Employee", filters={"name": ["in", emp_ids]},

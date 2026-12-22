@@ -134,9 +134,11 @@ class VehicleGrid {
       const rows = bookings.filter((b) => b.vehicle === v.name);
       const rowBg = i % 2 ? ROW_B : ROW_A;
       const line1 = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
-      html += `<tr><td class="vg-sticky" title="${e(v.model || v.name)} - ${e(v.license_plate || "")}" style="background:${VEH_BG};color:${VEH_FG};padding:0 14px;height:${CELL_H}px;line-height:1.3;border-bottom:1px solid #c7d2fe;box-shadow:inset 5px 0 0 ${VEH_ACCENT}">
+      const driver = v.default_driver_name || v.custom_default_driver;   // vehicle's default driver, if set
+      html += `<tr><td class="vg-sticky" title="${e(v.model || v.name)} - ${e(v.license_plate || "")}${driver ? ` - ${e(driver)}` : ""}" style="background:${VEH_BG};color:${VEH_FG};padding:0 14px;height:${CELL_H}px;line-height:1.3;border-bottom:1px solid #c7d2fe;box-shadow:inset 5px 0 0 ${VEH_ACCENT}">
         <div style="${line1}font-size:14px;font-weight:700">${e(v.model || v.name)}</div>
         ${v.license_plate ? `<div style="${line1}font-size:12px;font-weight:500;opacity:.75">${e(v.license_plate)}</div>` : ""}
+        ${driver ? `<div style="${line1}font-size:12px;font-weight:600;color:${VEH_ACCENT}">${e(driver)}</div>` : ""}
       </td>`;
 
       // bookings that sit inside another booking's free time are drawn inside that booking
