@@ -1,8 +1,40 @@
 [
- {"doctype": "Workflow State", "name": "Draft", "workflow_state_name": "Draft"},
- {"doctype": "Workflow State", "name": "Pending Manager Approval", "workflow_state_name": "Pending Manager Approval", "style": "Warning"},
- {"doctype": "Workflow State", "name": "Pending Maa Foundation Manager Approval", "workflow_state_name": "Pending Maa Foundation Manager Approval", "style": "Warning"},
- {"doctype": "Workflow State", "name": "Pending CEO Approval", "workflow_state_name": "Pending CEO Approval", "style": "Warning"},
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": null,
+  "modified": "2026-12-23 10:06:03.307375",
+  "name": "Draft",
+  "style": null,
+  "workflow_state_name": "Draft"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": null,
+  "modified": "2026-12-23 10:06:03.313570",
+  "name": "Pending Manager Approval",
+  "style": "Warning",
+  "workflow_state_name": "Pending Manager Approval"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": null,
+  "modified": "2026-12-23 10:06:03.316618",
+  "name": "Pending Maa Foundation Manager Approval",
+  "style": "Warning",
+  "workflow_state_name": "Pending Maa Foundation Manager Approval"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow State",
+  "icon": null,
+  "modified": "2026-12-23 10:06:03.319365",
+  "name": "Pending CEO Approval",
+  "style": "Warning",
+  "workflow_state_name": "Pending CEO Approval"
+ },
  {
   "docstatus": 0,
   "doctype": "Workflow State",
@@ -16,7 +48,7 @@
   "docstatus": 0,
   "doctype": "Workflow State",
   "icon": "",
-  "modified": "2026-12-08 13:00:00.000000",
+  "modified": "2026-12-08 13:00:00",
   "name": "Pending Project Manager Approval",
   "style": "Warning",
   "workflow_state_name": "Pending Project Manager Approval"
@@ -25,7 +57,7 @@
   "docstatus": 0,
   "doctype": "Workflow State",
   "icon": "",
-  "modified": "2026-12-08 13:00:00.000000",
+  "modified": "2026-12-08 13:00:00",
   "name": "Pending HR Approval",
   "style": "Warning",
   "workflow_state_name": "Pending HR Approval"

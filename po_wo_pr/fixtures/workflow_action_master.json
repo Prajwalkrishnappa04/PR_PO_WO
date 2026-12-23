@@ -1,6 +1,18 @@
 [
- {"doctype": "Workflow Action Master", "name": "Apply for Leave", "workflow_action_name": "Apply for Leave"},
- {"doctype": "Workflow Action Master", "name": "Forward for Approval", "workflow_action_name": "Forward for Approval"},
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-23 10:06:03.262235",
+  "name": "Apply for Leave",
+  "workflow_action_name": "Apply for Leave"
+ },
+ {
+  "docstatus": 0,
+  "doctype": "Workflow Action Master",
+  "modified": "2026-12-23 10:06:03.267304",
+  "name": "Forward for Approval",
+  "workflow_action_name": "Forward for Approval"
+ },
  {
   "docstatus": 0,
   "doctype": "Workflow Action Master",

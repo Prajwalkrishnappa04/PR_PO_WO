@@ -20,6 +20,11 @@ def free_window(b):
     return None
 
 
+def to_minute(t):
+    """Time without seconds; bookings work in hours and minutes only."""
+    return get_time(t).replace(second=0, microsecond=0)
+
+
 def moment(b, t):
     """Date and time of a booking as one datetime, e.g. its start or end."""
     return datetime.combine(getdate(b.allocation_date), get_time(t))
@@ -38,12 +43,18 @@ class MaaDriverAllocation(Document):
         self.dont_update_if_missing = self.dont_update_if_missing + ["free_from", "free_to"]
 
     def validate(self):
+        self.drop_seconds()
         self.check_not_past()
         self.check_times()
         self.check_free_window()
         self.check_overlap("vehicle")
         self.check_overlap("driver")
         self.check_future()
+
+    def drop_seconds(self):
+        for field in ("start", "end", "free_from", "free_to"):
+            if self.get(field):
+                self.set(field, to_minute(self.get(field)).strftime("%H:%M:%S"))
 
     def check_times(self):
         start, end = get_time(self.start), get_time(self.end)
@@ -79,7 +90,7 @@ class MaaDriverAllocation(Document):
             old = self.get_doc_before_save()   # the saved version, not the edited one
             if old and moment(old, old.end) <= now:
                 frappe.throw(_("This booking has already ended and cannot be modified"))
-            if old and get_time(old.start) == get_time(self.start) and getdate(old.allocation_date) == getdate(self.allocation_date):
+            if old and to_minute(old.start) == to_minute(self.start) and getdate(old.allocation_date) == getdate(self.allocation_date):
                 return   # start unchanged: an ongoing trip can still be extended or edited
 
         if moment(self, self.start) < now - START_GRACE:

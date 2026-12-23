@@ -13,6 +13,7 @@ const ROW_A = "#ffffff", ROW_B = "#f1f5f9";       // zebra rows
 const HOVER_BG = "#dbeafe";
 const MINE_BG = "#2563eb", OTHER_BG = "#ea580c";  // blue = yours, orange = others
 const WINDOW_BG = "#eceff3";                      // inside of the free-time box, light gray
+const TIME_FIELDS = ["start", "end", "free_from", "free_to"];
 const INNER_MINE_BG = "#0d9488", INNER_OTHER_BG = "#7c3aed"; // bookings inside free time: teal = yours, violet = others
 
 // one-time CSS for hover + sticky column
@@ -20,7 +21,6 @@ if (!document.getElementById("vg-style")) {
   $("<style id='vg-style'>").text(`
     .vg-free:hover { background:${HOVER_BG} !important; }
     .vg-booked:not(.vg-outer):hover { filter:brightness(1.12); }
-    .vg-outer > .vg-wrap > .vg-busy:hover { filter:brightness(1.12); }
     .vg-sticky { position:sticky; left:0; z-index:2; }
   `).appendTo("head");
 }
@@ -48,7 +48,7 @@ class VehicleGrid {
     this.body.on("click", ".vg-free", (e) => {
       e.stopPropagation();
       const t = $(e.currentTarget);
-      this.book_dialog(t.data("vehicle"), Number(t.data("min")), t.data("driver"));
+      this.book_dialog(t.data("vehicle"), Number(t.data("min")), Number(t.data("end")), t.data("driver"));
     });
     this.body.on("click", ".vg-booked", (e) => {
       e.stopPropagation();
@@ -84,18 +84,55 @@ class VehicleGrid {
     return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
   }
 
-  // Time picker as a list of half-hour steps from 6 AM to 9 PM, so there are no seconds
-  // and every time lines up with the grid. `current` keeps an older odd time selectable.
-  time_field(fieldname, label, opts = {}) {
-    const values = [];
-    for (let m = START_HOUR * 60; m <= END_HOUR * 60; m += STEP) values.push(this.min_to_time(m));
-    if (opts.default && !values.includes(opts.default)) {
-      values.push(opts.default);
-      values.sort();
+  // Typed time -> "HH:MM:00", or null if it is not a time.
+  // Accepts 9, 930, 9:30, 13:30, 1:30 PM. Bookings run 6 AM to 9 PM, so 1 to 5 without AM/PM means PM.
+  parse_time(text) {
+    const t = String(text).trim().toLowerCase()
+      .match(/^(\d{1,2})(?:[:. ]?(\d{2}))?\s*(?:([ap])\.?(?:m\.?)?)?$/);
+    if (!t) return null;
+    let h = Number(t[1]);
+    const m = Number(t[2] || 0);
+    if (t[3]) {
+      if (h < 1 || h > 12) return null;
+      h = (h % 12) + (t[3] === "p" ? 12 : 0);
+    } else if (h >= 1 && h <= 5) {
+      h += 12;
     }
-    const options = values.map((v) => ({ value: v, label: this.fmt(v) }));
-    if (!opts.reqd) options.unshift({ value: "", label: "" });
-    return { fieldname, label, fieldtype: "Select", options, ...opts };
+    return h > 23 || m > 59 ? null : this.min_to_time(h * 60 + m);
+  }
+
+  // Plain text box for a time, hours and minutes only
+  time_field(fieldname, label, opts = {}) {
+    return { fieldname, label, fieldtype: "Data", placeholder: __("e.g. 9:30 AM or 13:30"), ...opts,
+      default: this.fmt(opts.default) };
+  }
+
+  // On leaving a time box, show how the typed text was understood (1330 -> 1:30 PM)
+  setup_time_fields(d) {
+    TIME_FIELDS.forEach((name) => {
+      const f = d.get_field(name);
+      f.$wrapper.on("focusout", "input", () => {
+        const time = this.parse_time(f.$input.val());
+        if (time) f.set_value(this.fmt(time));
+      });
+    });
+  }
+
+  // Dialog values with the typed times converted for the server; null (with a message) if one is not a time
+  read_times(d, values) {
+    const out = { ...values }, bad = [];
+    TIME_FIELDS.forEach((name) => {
+      if (!out[name]) return;
+      const time = this.parse_time(out[name]);
+      if (time) out[name] = time;
+      else bad.push(`${d.get_field(name).df.label}: ${frappe.utils.escape_html(out[name])}`);
+    });
+    if (!bad.length) return out;
+    frappe.msgprint({
+      title: __("Invalid time"), indicator: "orange",
+      message: `${bad.join("<br>")}<br><br>${__("Type hours and minutes, e.g. 9:30 AM or 13:30.")}`,
+    });
+    return null;
   }
 
   render({ vehicles, bookings }) {
@@ -106,12 +143,10 @@ class VehicleGrid {
     const slots = [];
     for (let m = START_HOUR * 60; m < END_HOUR * 60; m += STEP) slots.push(m);
 
-    const base = START_HOUR * 60;
-    // slot index of a time; a slot belongs to a range if the slot's start is inside it
-    const slot_of = (t) => Math.min(slots.length, Math.max(0, Math.ceil((this.to_min(t) - base) / STEP)));
     const has_window = (b) => b.free_from && b.free_to;
     const fits_in = (x, o) => x !== o && has_window(o) &&
       this.to_min(o.free_from) <= this.to_min(x.start) && this.to_min(x.end) <= this.to_min(o.free_to);
+    const window_size = (o) => this.to_min(o.free_to) - this.to_min(o.free_from);
     const line = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
     const text = (b) => {
       const driver = b.driver_name || b.driver;
@@ -142,88 +177,88 @@ class VehicleGrid {
       </td>`;
 
       // bookings that sit inside another booking's free time are drawn inside that booking
-      const parent_of = new Map(rows.map((x) => [x.name, rows.find((o) => fits_in(x, o))]));
-      const top = rows.filter((x) => !parent_of.get(x.name));
+      const parent_of = new Map(rows.map((x) => [x.name,
+        rows.filter((o) => fits_in(x, o)).sort((a, b) => window_size(a) - window_size(b))[0]]));
+      const kids_of = (b) => rows.filter((x) => parent_of.get(x.name) === b);
+      const top = kids_of(undefined);
+      const from = START_HOUR * 60, to = END_HOUR * 60;
 
-      let idx = 0;
-      while (idx < slots.length) {
-        const m = slots[idx];
-        const edge = m % 60 === 0 ? HOUR_LINE : LINE;       // stronger line on the hour
-        const b = top.find((x) => this.to_min(x.start) <= m && m < this.to_min(x.end));
-
-        if (b) {
-          const s0 = idx, s1 = Math.max(idx + 1, slot_of(b.end));
-          html += this.booking_cell(b, s0, s1, slots, rows.filter((x) => parent_of.get(x.name) === b),
-            { slot_of, text, line, vehicle: v.name, rowBg });
-          idx = s1;
-        } else {
-          html += `<td class="vg-free" data-vehicle="${e(v.name)}" data-min="${m}"
-            style="background:${rowBg};cursor:pointer;height:${CELL_H}px;border:1px solid ${LINE};border-left:1px solid ${edge}"></td>`;
-          idx++;
-        }
-      }
+      html += `<td colspan="${slots.length}" style="padding:0;height:${CELL_H}px;border-bottom:1px solid ${LINE}">
+        <div style="position:relative;height:${CELL_H}px;background:${rowBg}">
+          ${this.free_html(from, to, top, { vehicle: v.name })}
+          ${top.map((b) => this.booking_html(b, from, 0, { kids_of, text, vehicle: v.name })).join("")}
+        </div></td>`;
       html += "</tr>";
     });
 
     this.body.html(html + "</tbody></table>");
   }
 
-  // One cell for the whole booking. Its free time is an outlined box with free slots
-  // and the bookings made inside it.
-  booking_cell(b, s0, s1, slots, kids, { slot_of, text, line, vehicle, rowBg }) {
-    const e = frappe.utils.escape_html;
-    const span = s1 - s0;
-    const bg = b.is_mine ? MINE_BG : OTHER_BG;
-    const t = text(b);
-    let w0 = 0, w1 = 0;                                        // free-time columns, relative to s0
-    if (b.free_from && b.free_to) {
-      w0 = Math.max(0, slot_of(b.free_from) - s0);
-      w1 = Math.min(span, slot_of(b.free_to) - s0);
-    }
-    const busy = (c0, c1, label) => c1 > c0
-      ? `<div class="vg-busy" style="grid-column:${c0 + 1}/${c1 + 1};padding:4px 8px;line-height:1.3;overflow:hidden;min-width:0">${label ? t.html : ""}</div>`
-      : "";
-
-    let inner = "";
-    if (w1 > w0) {
-      inner += busy(0, w0, true);
-      let cells = "", j = w0;
-      while (j < w1) {
-        const m = slots[s0 + j];
-        const k = kids.find((x) => this.to_min(x.start) <= m && m < this.to_min(x.end));
-        if (k) {
-          const kend = Math.min(w1, Math.max(j + 1, slot_of(k.end) - s0));
-          const kt = text(k);
-          cells += `<div class="vg-booked" data-booking="${e(k.name)}" title="${kt.title}"
-            style="grid-column:${j - w0 + 1}/${kend - w0 + 1};margin:1px;padding:2px 6px;border-radius:4px;
-            background:${k.is_mine ? INNER_MINE_BG : INNER_OTHER_BG};color:#fff;cursor:pointer;line-height:1.25;overflow:hidden;min-width:0">${kt.html}</div>`;
-          j = kend;
-        } else {
-          cells += `<div class="vg-free" data-vehicle="${e(vehicle)}" data-min="${m}" data-driver="${e(b.driver)}"
-            title="${frappe.utils.escape_html(__("Free time in {0}'s booking", [t.driver]))}"
-            style="grid-column:${j - w0 + 1}/${j - w0 + 2};cursor:pointer;border-radius:3px"></div>`;
-          j++;
-        }
-      }
-      inner += `<div class="vg-win" style="grid-column:${w0 + 1}/${w1 + 1};display:grid;grid-template-columns:repeat(${w1 - w0},minmax(0,1fr));
-        margin:4px 0;background:${WINDOW_BG};border:1px solid #fff;border-radius:0;cursor:default">${cells}</div>`;
-      inner += busy(w1, span, w0 === 0);                      // label here only if there was no space before
-    } else {
-      inner += busy(0, span, true);
-    }
-
-    return `<td class="vg-booked vg-outer" colspan="${span}" data-booking="${e(b.name)}" title="${t.title}"
-      style="background:${bg};color:#fff;cursor:pointer;height:${CELL_H}px;padding:0;border:1px solid #fff;overflow:hidden">
-      <div class="vg-wrap" style="display:grid;grid-template-columns:repeat(${span},minmax(0,1fr));height:${CELL_H}px">${inner}</div>
-    </td>`;
+  // left/width style for a stretch of time, measured from minute `origin`
+  span_css(m0, m1, origin) {
+    const px = CELL_W / STEP;                                  // px per minute
+    return `position:absolute;box-sizing:border-box;left:${(m0 - origin) * px}px;width:${(m1 - m0) * px}px;`;
   }
 
-  book_dialog(vehicle, min, driver) {
+  // Clickable free time between `from` and `to`, cut at every half hour and around the bookings,
+  // so a click always offers a stretch that is really free.
+  free_html(from, to, busy, { vehicle, driver = "", title = "" }) {
+    const e = frappe.utils.escape_html;
+    const cuts = new Set([from, to]);
+    for (let m = Math.ceil(from / STEP) * STEP; m < to; m += STEP) cuts.add(m);
+    const ranges = busy.map((b) => [this.to_min(b.start), this.to_min(b.end)]);
+    ranges.flat().forEach((m) => { if (m > from && m < to) cuts.add(m); });
+
+    const points = [...cuts].sort((a, b) => a - b);
+    let html = "";
+    for (let i = 0; i + 1 < points.length; i++) {
+      const m0 = points[i], m1 = points[i + 1];
+      if (ranges.some(([s, t]) => s < m1 && t > m0)) continue;
+      // grid lines in the row only, not inside a booking's free time; stronger on the hour
+      const border = !driver && m0 % STEP === 0 ? `border-left:1px solid ${m0 % 60 === 0 ? HOUR_LINE : LINE};` : "";
+      html += `<div class="vg-free" data-vehicle="${e(vehicle)}" data-min="${m0}" data-end="${m1}"
+        ${driver ? `data-driver="${e(driver)}"` : ""} ${title ? `title="${e(title)}"` : ""}
+        style="${this.span_css(m0, m1, from)}top:0;bottom:0;cursor:pointer;${border}"></div>`;
+    }
+    return html;
+  }
+
+  // One block for the whole booking, at its exact minutes. Its free time is an outlined box
+  // with the free time and the bookings made inside it.
+  booking_html(b, origin, depth, ctx) {
+    const e = frappe.utils.escape_html;
+    const start = this.to_min(b.start), end = this.to_min(b.end);
+    const t = ctx.text(b);
+    const bg = depth ? (b.is_mine ? INNER_MINE_BG : INNER_OTHER_BG) : (b.is_mine ? MINE_BG : OTHER_BG);
+    const label = (m0, m1) =>
+      `<div style="${this.span_css(m0, m1, start)}top:0;bottom:0;padding:${depth ? "2px 6px" : "4px 8px"};line-height:1.3;overflow:hidden">${t.html}</div>`;
+
+    let inner = "";
+    const has_window = b.free_from && b.free_to;
+    if (has_window) {
+      const w0 = this.to_min(b.free_from), w1 = this.to_min(b.free_to);
+      const kids = ctx.kids_of(b);
+      // name before the free time, or after it when there is no room before
+      inner = w0 - start < STEP && end - w1 > w0 - start ? label(w1, end) : label(start, w0);
+      inner += `<div style="${this.span_css(w0, w1, start)}top:4px;bottom:4px;background:${WINDOW_BG};outline:1px solid #fff">
+        ${this.free_html(w0, w1, kids, { vehicle: ctx.vehicle, driver: b.driver, title: __("Free time in {0}'s booking", [t.driver]) })}
+        ${kids.map((k) => this.booking_html(k, w0, depth + 1, ctx)).join("")}
+      </div>`;
+    } else {
+      inner = label(start, end);
+    }
+
+    return `<div class="vg-booked ${has_window ? "vg-outer" : ""}" data-booking="${e(b.name)}" title="${t.title}"
+      style="${this.span_css(start, end, origin)}top:1px;bottom:1px;background:${bg};color:#fff;cursor:pointer;overflow:hidden;
+      ${depth ? "border-radius:4px;" : "box-shadow:1px 0 0 #fff;"}">${inner}</div>`;
+  }
+
+  book_dialog(vehicle, min, end, driver) {
     const d = new frappe.ui.Dialog({
       title: `Book ${this.vehicle_names[vehicle] || vehicle}`,
       fields: [
         this.time_field("start", "Start", { reqd: 1, default: this.min_to_time(min) }),
-        this.time_field("end", "End", { reqd: 1, default: this.min_to_time(min + STEP) }),
+        this.time_field("end", "End", { reqd: 1, default: this.min_to_time(end) }),
         this.time_field("free_from", "Free From",
           { description: __("Optional: driver is free in between, e.g. after drop-off") }),
         this.time_field("free_to", "Free To", { description: __("e.g. until pick-up") }),
@@ -236,7 +271,9 @@ class VehicleGrid {
         { fieldname: "source", fieldtype: "Data", label: "Source", default: "Maa Foundation" },
       ],
       primary_action_label: "Book",
-      primary_action: (v) => {
+      primary_action: (values) => {
+        const v = this.read_times(d, values);
+        if (!v) return;
         frappe.call({
           method: API + "book",
           args: { vehicle, allocation_date: this.date_field.get_value(), ...v },
@@ -248,6 +285,7 @@ class VehicleGrid {
         });
       },
     });
+    this.setup_time_fields(d);
     d.show();
   }
 
@@ -301,7 +339,9 @@ class VehicleGrid {
         { fieldname: "source", fieldtype: "Data", label: "Source", default: b.source },
       ],
       primary_action_label: "Save",
-      primary_action: (v) => {
+      primary_action: (values) => {
+        const v = this.read_times(d, values);
+        if (!v) return;
         frappe.call({
           method: API + "edit_booking",
           args: { name: b.name, ...v },
@@ -309,6 +349,7 @@ class VehicleGrid {
         });
       },
     });
+    this.setup_time_fields(d);
     d.show();
   }
 
