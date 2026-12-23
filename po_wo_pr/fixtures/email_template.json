@@ -1,23 +1,32 @@
 [
  {
+  "docstatus": 0,
   "doctype": "Email Template",
+  "modified": "2026-12-23 10:06:00.485213",
   "name": "Maa Foundation Leave Approval Request",
+  "response": null,
+  "response_html": "<p>{{ employee_name | e }} has requested {{ total_leave_days }} day(s) of {{ leave_type | e }} from {{ from_date }} to {{ to_date }}.</p><p>Reason: {{ (description or '') | e }}</p><p><a href=\"{{ application_url | e }}\">Review leave application</a></p>",
   "subject": "Leave approval required – {{ employee_name }} ({{ name }})",
-  "use_html": 1,
-  "response_html": "<p>{{ employee_name | e }} has requested {{ total_leave_days }} day(s) of {{ leave_type | e }} from {{ from_date }} to {{ to_date }}.</p><p>Reason: {{ (description or '') | e }}</p><p><a href=\"{{ application_url | e }}\">Review leave application</a></p>"
+  "use_html": 1
  },
  {
+  "docstatus": 0,
   "doctype": "Email Template",
+  "modified": "2026-12-23 10:06:00.493295",
   "name": "Maa Foundation Leave Forwarded",
+  "response": null,
+  "response_html": "<p>{{ employee_name | e }}'s request for {{ total_leave_days }} day(s) of {{ leave_type | e }} from {{ from_date }} to {{ to_date }} was reviewed and forwarded for your approval by their Manager.</p><p>Reason: {{ (description or '') | e }}</p><p><a href=\"{{ application_url | e }}\">Review leave application</a></p>",
   "subject": "Leave forwarded for your approval – {{ employee_name }} ({{ name }})",
-  "use_html": 1,
-  "response_html": "<p>{{ employee_name | e }}'s request for {{ total_leave_days }} day(s) of {{ leave_type | e }} from {{ from_date }} to {{ to_date }} was reviewed and forwarded for your approval by their Manager.</p><p>Reason: {{ (description or '') | e }}</p><p><a href=\"{{ application_url | e }}\">Review leave application</a></p>"
+  "use_html": 1
  },
  {
+  "docstatus": 0,
   "doctype": "Email Template",
+  "modified": "2026-12-23 10:06:00.500624",
   "name": "Maa Foundation Leave Decision",
+  "response": null,
+  "response_html": "<p>Dear {{ employee_name | e }},</p><p>Your {{ leave_type | e }} application for {{ total_leave_days }} day(s) from {{ from_date }} to {{ to_date }} has been <b>{{ status }}</b> by {{ leave_approver_name | e }}.</p>{% if status == 'Rejected' %}<p>Rejection reason: {{ custom_rejection_reason | e }}</p>{% endif %}<p><a href=\"{{ application_url | e }}\">View leave application</a></p>",
   "subject": "Leave application {{ status }} – {{ name }}",
-  "use_html": 1,
-  "response_html": "<p>Dear {{ employee_name | e }},</p><p>Your {{ leave_type | e }} application for {{ total_leave_days }} day(s) from {{ from_date }} to {{ to_date }} has been <b>{{ status }}</b> by {{ leave_approver_name | e }}.</p>{% if status == 'Rejected' %}<p>Rejection reason: {{ custom_rejection_reason | e }}</p>{% endif %}<p><a href=\"{{ application_url | e }}\">View leave application</a></p>"
+  "use_html": 1
  }
 ]
