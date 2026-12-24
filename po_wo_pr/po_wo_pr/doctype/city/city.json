@@ -1,6 +1,7 @@
 {
  "actions": [],
  "allow_rename": 1,
+ "autoname": "field:city_name",
  "creation": "2026-03-19 19:53:33.141284",
  "doctype": "DocType",
  "engine": "InnoDB",
@@ -17,7 +18,8 @@
   {
    "fieldname": "city_name",
    "fieldtype": "Data",
-   "label": "City Name"
+   "label": "City Name",
+   "unique": 1
   },
   {
    "fieldname": "address",
@@ -28,10 +30,11 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-03-19 19:53:48.807286",
+ "modified": "2026-12-24 11:51:48.890033",
  "modified_by": "Administrator",
  "module": "Po Wo Pr",
  "name": "City",
+ "naming_rule": "By fieldname",
  "owner": "Administrator",
  "permissions": [
   {
