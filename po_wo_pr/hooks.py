@@ -276,6 +276,9 @@ scheduler_events = {
 		"* * * * *": [
 			"po_wo_pr.api.irs_zip_download.delete_expired_exports",
 		],
+		"1 0 * * *": [
+			"po_wo_pr.api.employee_experience.update_experience_daily",
+		],
 	}
 }
 

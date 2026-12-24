@@ -20,7 +20,6 @@ frappe.ui.form.on('Employee', {
                     frm.refresh_field('internal_work_history');
                 }
 
-        calculate_experience(frm);
         if (!frm.is_new()) {
             frappe.call({
                 method: 'po_wo_pr.overrides.custom_employee_class.update_employee_loan_data',
