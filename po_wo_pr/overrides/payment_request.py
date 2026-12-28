@@ -12,3 +12,11 @@ def make_payment_entry(docname):
 		"Payment Request", docname, "custom_payment_category"
 	)
 	return payment_entry
+
+
+def set_party_code(doc, method=None):
+	"""Store the code shown for the party in the form, so that it can be exported."""
+	maa_code = None
+	if doc.party_type == "Student" and doc.party:
+		maa_code = frappe.db.get_value("Student", doc.party, "maa_code")
+	doc.custom_party_code = maa_code or doc.party

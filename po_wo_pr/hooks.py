@@ -253,6 +253,9 @@ doc_events = {
 		"on_submit": "po_wo_pr.overrides.work_order_form.update_wof_progress",
 		"on_cancel": "po_wo_pr.overrides.work_order_form.update_wof_progress"
 	},
+	"Payment Request": {
+		"before_validate": "po_wo_pr.overrides.payment_request.set_party_code"
+	},
 	"Request for Quotation": {
 		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no"
 	},
