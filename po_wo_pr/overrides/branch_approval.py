@@ -1,44 +1,3 @@
-"""Branch-scoped HOD approval for the buying workflow.
-
-Purchase Order and Supplier Quotation both run a Draft -> Pending Approval ->
-Approved/Rejected workflow. Approval authority is not "anyone holding the
-Purchase Manager role" -- it is the one person named as `custom_hod` on the
-document's own `custom_branch`. A Purchase Manager from another branch must not
-be able to approve, and that branch HOD must additionally hold Purchase Manager.
-
-Four layers enforce and support that, deliberately overlapping:
-
-1. The workflow transition `condition` hides Approve/Reject from anyone who is
-   not the branch HOD. Conditions run inside `safe_eval` with a tiny globals
-   whitelist (`frappe.model.workflow.get_workflow_safe_globals`), so the
-   expression can only reach `frappe.db.get_value` and `frappe.session`.
-2. `guard_branch_approval` re-checks the same rule server-side. A hidden button
-   is not a permission check -- `apply_workflow` is whitelisted and reachable
-   directly -- and a failing condition produces no error at all, just a missing
-   button. This layer is what actually says *why* it was refused.
-3. `set_default_branch` keeps `custom_branch` populated so layers 1 and 2 always
-   have something to resolve, and `require_branch_before_approval` stops a
-   document leaving Draft without one.
-4. `sync_approval_assignment` assigns the document to the HOD when it lands in
-   Pending Approval, and closes that assignment once it is decided -- otherwise
-   the HOD has no way of knowing something is waiting on them.
-
-Two timing facts shape where these hang:
-
-* The `validate` doc_event fires before `Document._validate()` ->
-  `validate_workflow()` (`frappe/model/document.py:414` then `:417`), and
-  `apply_workflow` sets the state field *before* saving
-  (`frappe/model/workflow.py:126`). So at `validate` time `doc.workflow_state`
-  already holds the *target* state while Frappe has not yet accepted the
-  transition -- which is what lets layers 2 and 3 veto with a readable message
-  instead of a silent no-op.
-* Assignment, by contrast, needs a *saved* document: `assign_to` loads it with
-  `frappe.get_doc(doctype, name)`. So layer 4 hangs off the post-save events
-  instead -- `on_submit` (Draft -> Pending, docstatus 0->1),
-  `on_update_after_submit` (Pending -> Approved, 1->1) and `on_cancel`
-  (Pending -> Rejected, 1->2).
-"""
-
 import frappe
 from frappe import _
 from frappe.desk.form.assign_to import _add as assign_add
@@ -50,8 +9,12 @@ STATE_FIELD = "workflow_state"
 
 DRAFT_STATE = "Draft"
 PENDING_STATE = "Pending Approval"
+MANAGER_APPROVAL_STATE = "Manager Approval"
 APPROVED_STATE = "Approved"
 REJECTED_STATE = "Rejected"
+
+# states in which a document is waiting on the branch HOD
+PENDING_STATES = (PENDING_STATE, MANAGER_APPROVAL_STATE)
 
 # states only the branch HOD may move a document into
 HOD_ONLY_STATES = (APPROVED_STATE, REJECTED_STATE)
@@ -186,10 +149,23 @@ def sync_approval_assignment(doc, method=None):
 
 	state = doc.get(STATE_FIELD)
 
-	if state == PENDING_STATE:
+	if state in PENDING_STATES:
 		_assign_to_hod(doc)
 	elif state in HOD_ONLY_STATES:
 		_close_assignments(doc)
+
+
+def sync_approval_assignment_on_transition(doc, method=None):
+	"""`on_update` entry point: sync only when this save changed the state.
+
+	`on_update` fires on every draft save, and re-assigning each time would show
+	the "already in ToDo list" message and reopen a ToDo the HOD had closed.
+	"""
+	previous_state = (doc.get_doc_before_save() or {}).get(STATE_FIELD)
+	if previous_state == doc.get(STATE_FIELD):
+		return
+
+	sync_approval_assignment(doc, method)
 
 
 def _assign_to_hod(doc):

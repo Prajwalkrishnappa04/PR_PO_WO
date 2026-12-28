@@ -244,6 +244,9 @@ doc_events = {
 		"on_update_after_submit": "po_wo_pr.overrides.branch_approval.sync_approval_assignment",
 		"on_cancel": "po_wo_pr.overrides.branch_approval.sync_approval_assignment"
 	},
+	"Material Request": {
+		"on_update": "po_wo_pr.overrides.branch_approval.sync_approval_assignment_on_transition"
+	},
 	"Purchase Invoice": {
 		"before_insert": "po_wo_pr.overrides.work_order_form.link_to_wof",
 		"validate": "po_wo_pr.overrides.enquiry_ref.set_ref_enquiry_no",
