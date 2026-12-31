@@ -767,7 +767,7 @@ function toggle_document_records(frm) {
         if (r && r.project_name) {
             let p_name = r.project_name.trim();
 
-            if (p_name === "Vidhya" || p_name === "Vidhaya") {
+            if (p_name === "Vidhya" || p_name === "Vidhaya" || p_name === "Udaan") {
                 frm.toggle_display('document_records', true);
             } else {
                 frm.toggle_display('document_records', false);
